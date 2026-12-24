@@ -13,11 +13,14 @@ public class ResultContainer implements Results
 {
     private final Instant createdAt;
     private final Map<String, List<ResultDescriptor<?>>> results;
+    /* Results of all objects in registration order, which the map does not preserve */
+    private final List<Registration> registrations;
 
     public ResultContainer()
     {
         this.createdAt = Instant.now();
         this.results = new HashMap<>();
+        this.registrations = new ArrayList<>();
     }
 
     public Instant createdAt()
@@ -30,15 +33,13 @@ public class ResultContainer implements Results
         if (!this.results.containsKey(uid))
             this.results.put(uid, new ArrayList<>());
         this.results.get(uid).add(result);
+        this.registrations.add(new Registration(uid, result));
         return this;
     }
 
     public void register(ResultContainer results)
     {
-        results.results.forEach((key, value) -> {
-            for (ResultDescriptor<?> result : value)
-                this.register(key, result);
-        });
+        results.registrations.forEach(registration -> this.register(registration.uid(), registration.descriptor()));
     }
 
     public void register(ResultView view)
@@ -55,7 +56,7 @@ public class ResultContainer implements Results
 
     Stream<ResultDescriptor<?>> descriptorStream()
     {
-        return this.results.values().stream().flatMap(Collection::stream);
+        return this.registrations.stream().map(Registration::descriptor);
     }
 
     Stream<ResultDescriptor<?>> descriptorStream(String uid)
@@ -95,4 +96,9 @@ public class ResultContainer implements Results
     {
         return new ScopedResults(uid, this);
     }
+
+    private record Registration(
+        String uid,
+        ResultDescriptor<?> descriptor
+    ) {}
 }

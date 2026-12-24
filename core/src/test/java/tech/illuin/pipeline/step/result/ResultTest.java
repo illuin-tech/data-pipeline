@@ -9,6 +9,8 @@ import tech.illuin.pipeline.output.ComponentFamily;
 import tech.illuin.pipeline.output.ComponentTag;
 import tech.illuin.pipeline.output.PipelineTag;
 
+import java.time.Instant;
+
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
@@ -161,9 +163,86 @@ public class ResultTest
         Assertions.assertEquals(6, secondGenView.latest(TestResult.class).map(TestResult::value).orElse(-1));
     }
 
+    @Test
+    public void testResultContainer_shouldPickLastRegistered_sameInstant()
+    {
+        var container = new ResultContainer();
+        Instant instant = container.createdAt().plusSeconds(1);
+
+        container.register("a", createDescriptor(new NamedResult(0, "first"), instant));
+        container.register("a", createDescriptor(new NamedResult(1, "first"), instant));
+        container.register("a", createDescriptor(new NamedResult(2, "first"), instant));
+
+        assertPicked(2, container);
+        assertPicked(2, container.of("a"));
+        assertPicked(2, container.view("a"));
+    }
+
+    @Test
+    public void testResultContainer_shouldPickLastRegistered_sameInstantAcrossObjects()
+    {
+        var container = new ResultContainer();
+        registerAcrossObjects(container, container.createdAt().plusSeconds(1));
+
+        assertPicked(3, container);
+        assertPicked(3, container.view("a"));
+        assertPicked(1, container.of("a"));
+    }
+
+    @Test
+    public void testResultContainer_shouldPickLastRegistered_sameInstantInCopy()
+    {
+        var container = new ResultContainer();
+        var copy = new ResultContainer();
+        registerAcrossObjects(container, copy.createdAt().plusSeconds(1));
+        copy.register(container);
+
+        assertPicked(3, copy);
+        assertPicked(3, copy.view("a"));
+        assertPicked(1, copy.of("a"));
+    }
+
+    @Test
+    public void testResultContainer_shouldPickMostRecent_olderRegisteredLast()
+    {
+        var container = new ResultContainer();
+        Instant instant = container.createdAt().plusSeconds(1);
+
+        container.register("a", createDescriptor(new NamedResult(0, "first"), instant.plusSeconds(1)));
+        container.register("a", createDescriptor(new NamedResult(1, "first"), instant));
+        container.register("b", createDescriptor(new NamedResult(2, "first"), instant));
+
+        assertPicked(0, container);
+        assertPicked(0, container.of("a"));
+    }
+
+    /* The last uid registered is neither the first nor the last in hash order */
+    private static void registerAcrossObjects(ResultContainer container, Instant instant)
+    {
+        container.register("c", createDescriptor(new NamedResult(0, "first"), instant));
+        container.register("a", createDescriptor(new NamedResult(1, "first"), instant));
+        container.register("d", createDescriptor(new NamedResult(2, "first"), instant));
+        container.register("b", createDescriptor(new NamedResult(3, "first"), instant));
+    }
+
+    private static void assertPicked(int expectedId, Results results)
+    {
+        Assertions.assertAll(
+            () -> Assertions.assertEquals(expectedId, results.current(NamedResult.class).map(NamedResult::id).orElse(-1), "current by type"),
+            () -> Assertions.assertEquals(expectedId, results.latest(NamedResult.class).map(NamedResult::id).orElse(-1), "latest by type"),
+            () -> Assertions.assertEquals(expectedId, results.current("first").map(NamedResult.class::cast).map(NamedResult::id).orElse(-1), "current by name"),
+            () -> Assertions.assertEquals(expectedId, results.latest("first").map(NamedResult.class::cast).map(NamedResult::id).orElse(-1), "latest by name")
+        );
+    }
+
     private static <R extends Result> ResultDescriptor<R> createDescriptor(R result)
     {
         return new ResultDescriptor<>(uidGenerator.generate(), createTag(), result);
+    }
+
+    private static <R extends Result> ResultDescriptor<R> createDescriptor(R result, Instant createdAt)
+    {
+        return new ResultDescriptor<>(uidGenerator.generate(), createTag(), createdAt, result);
     }
 
     private static ComponentTag createTag()

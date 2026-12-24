@@ -1,7 +1,6 @@
 package tech.illuin.pipeline.step.result;
 
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -36,7 +35,7 @@ public interface ResultDescriptors
     {
         return this.stream()
            .filter(rd -> type.isInstance(rd.result()))
-           .max(Comparator.comparing(ResultDescriptor::createdAt))
+           .reduce(ResultDescriptors::mostRecent)
            .map(rd -> (ResultDescriptor<R>) rd)
         ;
     }
@@ -50,7 +49,7 @@ public interface ResultDescriptors
     {
         return this.stream()
            .filter(rd -> Objects.equals(rd.result().name(), name))
-           .max(Comparator.comparing(ResultDescriptor::createdAt))
+           .reduce(ResultDescriptors::mostRecent)
         ;
     }
 
@@ -64,7 +63,7 @@ public interface ResultDescriptors
     {
         return this.current()
             .filter(rd -> type.isInstance(rd.result()))
-            .max(Comparator.comparing(ResultDescriptor::createdAt))
+            .reduce(ResultDescriptors::mostRecent)
             .map(rd -> (ResultDescriptor<R>) rd)
         ;
     }
@@ -78,7 +77,13 @@ public interface ResultDescriptors
     {
         return this.current()
            .filter(rd -> Objects.equals(rd.result().name(), name))
-           .max(Comparator.comparing(ResultDescriptor::createdAt))
+           .reduce(ResultDescriptors::mostRecent)
         ;
+    }
+
+    /* On a tie the last one registered wins, whereas Stream.max would keep the first */
+    private static ResultDescriptor<?> mostRecent(ResultDescriptor<?> previous, ResultDescriptor<?> next)
+    {
+        return next.createdAt().isBefore(previous.createdAt()) ? previous : next;
     }
 }

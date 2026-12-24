@@ -100,6 +100,8 @@ They come with a variety of methods for accessing results, allowing for differen
 
 ![](resources/result-data-model-scopes.jpg)
 
+When several results match and you ask for a single one, you get the most recent of them, or the last one registered if they were created at the same instant.
+
 Examples can be found in the documentation:
 * for steps: [type-binding](/doc/steps.md#by-type) and [name-binding](/doc/steps.md#by-name), each with [@Current](/doc/steps.md#current) and [@Latest](/doc/steps.md#latest) variants, `Optional` and `Stream` variants
 * for sinks: [type-binding](/doc/sinks.md#by-type) and [name-binding](/doc/sinks.md#by-name), each with [@Current](/doc/sinks.md#current) and [@Latest](/doc/sinks.md#latest) variants, `Optional` and `Stream` variants

@@ -16,7 +16,7 @@
     <name>Data Pipeline admin</name>
 
     <properties>
-        <jackson.version>2.23.1</jackson.version>
+        <jackson.version>3.1.10</jackson.version>
         <pebble.version>4.2.1</pebble.version>
         <caffeine.version>3.3.1</caffeine.version>
     </properties>
@@ -42,20 +42,8 @@
         </dependency>
 
         <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
+            <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
-            <version>${jackson.version}</version>
-        </dependency>
-
-        <dependency>
-            <groupId>com.fasterxml.jackson.datatype</groupId>
-            <artifactId>jackson-datatype-jdk8</artifactId>
-            <version>${jackson.version}</version>
-        </dependency>
-
-        <dependency>
-            <groupId>com.fasterxml.jackson.datatype</groupId>
-            <artifactId>jackson-datatype-jsr310</artifactId>
             <version>${jackson.version}</version>
         </dependency>
     </dependencies>

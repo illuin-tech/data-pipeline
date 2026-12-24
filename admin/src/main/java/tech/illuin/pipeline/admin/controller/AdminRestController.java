@@ -1,12 +1,12 @@
 package tech.illuin.pipeline.admin.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tech.illuin.pipeline.admin.controller.response.HttpException;
 import tech.illuin.pipeline.admin.service.PipelineAdminService;
 import tech.illuin.pipeline.observer.descriptor.model.PipelineDescription;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.io.OutputStream;

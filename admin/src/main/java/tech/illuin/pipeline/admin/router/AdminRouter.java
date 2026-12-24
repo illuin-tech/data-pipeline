@@ -1,12 +1,12 @@
 package tech.illuin.pipeline.admin.router;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import tech.illuin.pipeline.admin.service.PipelineAdminRenderer;
 import tech.illuin.pipeline.admin.service.PipelineAdminService;
 import tech.illuin.pipeline.admin.controller.AdminAssetController;
 import tech.illuin.pipeline.admin.controller.AdminHtmlController;
 import tech.illuin.pipeline.admin.controller.AdminRestController;
+import tools.jackson.databind.ObjectMapper;
 
 import static tech.illuin.pipeline.admin.controller.AdminAssetController.ROUTE_PREFIX_ASSET;
 import static tech.illuin.pipeline.admin.controller.AdminHtmlController.ROUTE_PREFIX_HTML;

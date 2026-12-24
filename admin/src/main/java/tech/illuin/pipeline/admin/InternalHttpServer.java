@@ -1,15 +1,14 @@
 package tech.illuin.pipeline.admin;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jdk8.Jdk8Module;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.sun.net.httpserver.HttpServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tech.illuin.pipeline.admin.router.AdminRouter;
 import tech.illuin.pipeline.admin.service.PipelineAdminRenderer;
 import tech.illuin.pipeline.admin.service.PipelineAdminService;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -34,10 +33,10 @@ class InternalHttpServer
     {
         this.host = host;
         this.port = port;
-        this.objectMapper = new ObjectMapper()
-            .registerModule(new Jdk8Module())
-            .registerModule(new JavaTimeModule())
-            .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS);
+        /* The Jackson 2 defaults keep the format of dates, enums and property order in user-provided descriptions */
+        this.objectMapper = JsonMapper.builderWithJackson2Defaults()
+            .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS)
+            .build();
         this.router = new AdminRouter(service, renderer, this.objectMapper);
     }
 

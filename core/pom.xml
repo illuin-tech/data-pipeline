@@ -7,11 +7,10 @@
     <parent>
         <groupId>tech.illuin</groupId>
         <artifactId>data-pipeline-parent</artifactId>
-        <version>0.33.2</version>
+        <version>${revision}</version>
     </parent>
 
     <artifactId>data-pipeline</artifactId>
-    <version>${parent.version}</version>
     <packaging>jar</packaging>
 
     <name>Data Pipeline core</name>

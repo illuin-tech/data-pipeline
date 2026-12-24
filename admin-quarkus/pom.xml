@@ -14,7 +14,8 @@
     <name>Data Pipeline admin for Quarkus</name>
 
     <properties>
-        <quarkus.version>3.40.1.1</quarkus.version>
+        <quarkus.version>4.0.2.1</quarkus.version>
+        <rest-assured.version>7.0.1</rest-assured.version>
     </properties>
 
     <dependencyManagement>
@@ -64,7 +65,14 @@
         <dependency>
             <groupId>io.rest-assured</groupId>
             <artifactId>rest-assured</artifactId>
-            <version>6.3.0</version>
+            <version>${rest-assured.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>json-path-gpath</artifactId>
+            <version>${rest-assured.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -74,7 +82,7 @@
             <plugin>
                 <groupId>io.smallrye</groupId>
                 <artifactId>jandex-maven-plugin</artifactId>
-                <version>3.6.0</version>
+                <version>3.6.1</version>
                 <executions>
                     <execution>
                         <id>make-index</id>

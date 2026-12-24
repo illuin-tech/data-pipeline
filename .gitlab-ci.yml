@@ -65,7 +65,7 @@ deploy:jdk17:
   stage: deploy
   script:
     - 'cp $SETTINGS_XML ~/.m2/settings.xml'
-    - 'mvn $MAVEN_CLI_OPTS clean deploy -DskipTests'
+    - 'mvn $MAVEN_CLI_OPTS clean deploy -DskipTests -Drevision="${CI_COMMIT_TAG#v}"'
   only:
     - tags
 

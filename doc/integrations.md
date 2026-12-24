@@ -40,18 +40,18 @@ Each of these have a number of predefined tags like the `pipeline` name, or a `r
 | initialization | `pipeline.initialization.run.total`       | `counter` | `pipeline` `initializer`         | Total count of initializer runs            |
 | initialization | `pipeline.initialization.run.success`     | `counter` | `pipeline` `initializer`         | Total count of successful initializer runs |
 | initialization | `pipeline.initialization.run.failure`     | `counter` | `pipeline` `initializer`         | Total count of failed initializer runs     |
-| initialization | `pipeline.initialization.run.error.total` | `counter` | `pipeline` `initializer` `error` | Total count of initializer exceptions      |
+| initialization | `pipeline.initialization.error.total`     | `counter` | `pipeline` `initializer` `error` | Total count of initializer exceptions      |
 | step           | `pipeline.step.run`                       | `timer`   | `pipeline` `step`                | Step execution timer                       |
 | step           | `pipeline.step.run.total`                 | `counter` | `pipeline` `step`                | Total count of step runs                   |
 | step           | `pipeline.step.run.success`               | `counter` | `pipeline` `step`                | Total count of successful step runs        |
 | step           | `pipeline.step.run.failure`               | `counter` | `pipeline` `step`                | Total count of failed step runs            |
-| step           | `pipeline.step.run.result.total`          | `counter` | `pipeline` `step` `result`       | Total count of step results                |
-| step           | `pipeline.step.run.error.total`           | `counter` | `pipeline` `step` `error`        | Total count of step exceptions             |
+| step           | `pipeline.step.result.total`              | `counter` | `pipeline` `step` `result`       | Total count of step results                |
+| step           | `pipeline.step.error.total`               | `counter` | `pipeline` `step` `error`        | Total count of step exceptions             |
 | sink           | `pipeline.sink.run`                       | `timer`   | `pipeline` `sink`                | Sink execution timer                       |
 | sink           | `pipeline.sink.run.total`                 | `counter` | `pipeline` `sink`                | Total count of sink runs                   |
 | sink           | `pipeline.sink.run.success`               | `counter` | `pipeline` `sink`                | Total count of successful sink runs        |
 | sink           | `pipeline.sink.run.failure`               | `counter` | `pipeline` `sink`                | Total count of failed sink runs            |
-| sink           | `pipeline.sink.run.error.total`           | `counter` | `pipeline` `sink` `error`        | Total count of sink exceptions             |
+| sink           | `pipeline.sink.error.total`               | `counter` | `pipeline` `sink` `error`        | Total count of sink exceptions             |
 
 ### Tracing
 
@@ -85,29 +85,29 @@ In which case, the following metrics should become available:
 | `pipeline_run_total`                        | `pipeline.run.total`                  | `counter` | `pipeline`                          | Total count of pipeline runs                       |
 | `pipeline_run_success_total`                | `pipeline.run.success`                | `counter` | `pipeline`                          | Total count of successful pipeline runs            |
 | `pipeline_run_failure_total`                | `pipeline.run.failure`                | `counter` | `pipeline`                          | Total count of failed pipeline runs                |
-| `pipeline_run_error_total`                  | `pipeline.run.error`                  | `counter` | `pipeline` `error`                  | Total count of pipeline exceptions                 |
-| `pipeline_initialization_run_seconds_count` | `pipeline.initialization.run`         | `counter` | `pipeline` `initialization`         | Total count of initializer runs (micrometer Timer) |
-| `pipeline_initialization_run_seconds_sum`   | `pipeline.initialization.run`         | `counter` | `pipeline` `initialization`         | Total seconds spent in initializer runs            |
-| `pipeline_initialization_run_seconds_max`   | `pipeline.initialization.run`         | `gauge`   | `pipeline` `initialization`         | Max. seconds spent in an initializer run           |
-| `pipeline_initialization_run_total`         | `pipeline.initialization.run.total`   | `counter` | `pipeline` `initialization`         | Total count of initializer runs                    |
-| `pipeline_initialization_run_success_total` | `pipeline.initialization.run.success` | `counter` | `pipeline` `initialization`         | Total count of initializer pipeline runs           |
-| `pipeline_initialization_run_failure_total` | `pipeline.initialization.run.failure` | `counter` | `pipeline` `initialization`         | Total count of failed initializer runs             |
-| `pipeline_initialization_run_error_total`   | `pipeline.initialization.run.error`   | `counter` | `pipeline` `initialization` `error` | Total count of initializer exceptions              |
+| `pipeline_run_error_total`                  | `pipeline.run.error.total`            | `counter` | `pipeline` `error`                  | Total count of pipeline exceptions                 |
+| `pipeline_initialization_run_seconds_count` | `pipeline.initialization.run`         | `counter` | `pipeline` `initializer`            | Total count of initializer runs (micrometer Timer) |
+| `pipeline_initialization_run_seconds_sum`   | `pipeline.initialization.run`         | `counter` | `pipeline` `initializer`            | Total seconds spent in initializer runs            |
+| `pipeline_initialization_run_seconds_max`   | `pipeline.initialization.run`         | `gauge`   | `pipeline` `initializer`            | Max. seconds spent in an initializer run           |
+| `pipeline_initialization_run_total`         | `pipeline.initialization.run.total`   | `counter` | `pipeline` `initializer`            | Total count of initializer runs                    |
+| `pipeline_initialization_run_success_total` | `pipeline.initialization.run.success` | `counter` | `pipeline` `initializer`            | Total count of initializer pipeline runs           |
+| `pipeline_initialization_run_failure_total` | `pipeline.initialization.run.failure` | `counter` | `pipeline` `initializer`            | Total count of failed initializer runs             |
+| `pipeline_initialization_error_total`       | `pipeline.initialization.error.total` | `counter` | `pipeline` `initializer` `error`    | Total count of initializer exceptions              |
 | `pipeline_step_run_seconds_count`           | `pipeline.step.run`                   | `counter` | `pipeline` `step`                   | Total count of step runs (micrometer Timer)        |
 | `pipeline_step_run_seconds_sum`             | `pipeline.step.run`                   | `counter` | `pipeline` `step`                   | Total seconds spent in step runs                   |
 | `pipeline_step_run_seconds_max`             | `pipeline.step.run`                   | `gauge`   | `pipeline` `step`                   | Max. seconds spent in an step run                  |
 | `pipeline_step_run_total`                   | `pipeline.step.run.total`             | `counter` | `pipeline` `step`                   | Total count of step runs                           |
 | `pipeline_step_run_success_total`           | `pipeline.step.run.success`           | `counter` | `pipeline` `step`                   | Total count of step pipeline runs                  |
 | `pipeline_step_run_failure_total`           | `pipeline.step.run.failure`           | `counter` | `pipeline` `step`                   | Total count of failed step runs                    |
-| `pipeline_step_run_result_total`            | `pipeline.step.run.result`            | `counter` | `pipeline` `step` `result`          | Total count of step results                        |
-| `pipeline_step_run_error_total`             | `pipeline.step.run.error`             | `counter` | `pipeline` `step` `error`           | Total count of step exceptions                     |
+| `pipeline_step_result_total`                | `pipeline.step.result.total`          | `counter` | `pipeline` `step` `result`          | Total count of step results                        |
+| `pipeline_step_error_total`                 | `pipeline.step.error.total`           | `counter` | `pipeline` `step` `error`           | Total count of step exceptions                     |
 | `pipeline_sink_run_seconds_count`           | `pipeline.sink.run`                   | `counter` | `pipeline` `sink`                   | Total count of sink runs (micrometer Timer)        |
 | `pipeline_sink_run_seconds_sum`             | `pipeline.sink.run`                   | `counter` | `pipeline` `sink`                   | Total seconds spent in sink runs                   |
 | `pipeline_sink_run_seconds_max`             | `pipeline.sink.run`                   | `gauge`   | `pipeline` `sink`                   | Max. seconds spent in an sink run                  |
 | `pipeline_sink_run_total`                   | `pipeline.sink.run.total`             | `counter` | `pipeline` `sink`                   | Total count of sink runs                           |
 | `pipeline_sink_run_success_total`           | `pipeline.sink.run.success`           | `counter` | `pipeline` `sink`                   | Total count of sink pipeline runs                  |
 | `pipeline_sink_run_failure_total`           | `pipeline.sink.run.failure`           | `counter` | `pipeline` `sink`                   | Total count of failed sink runs                    |
-| `pipeline_sink_run_error_total`             | `pipeline.sink.run.error`             | `counter` | `pipeline` `sink` `error`           | Total count of sink exceptions                     |
+| `pipeline_sink_error_total`                 | `pipeline.sink.error.total`           | `counter` | `pipeline` `sink` `error`           | Total count of sink exceptions                     |
 
 ## MDC Logging
 

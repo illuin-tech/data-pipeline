@@ -1,6 +1,7 @@
 package tech.illuin.pipeline.admin.service;
 
 import io.pebbletemplates.pebble.PebbleEngine;
+import io.pebbletemplates.pebble.loader.ClasspathLoader;
 import io.pebbletemplates.pebble.template.PebbleTemplate;
 
 import java.io.IOException;
@@ -19,13 +20,17 @@ public class PipelineAdminRenderer
     private final PebbleEngine pebbleEngine;
     private final String rootPath;
 
+    /* Not a valid package name, on purpose: a module encapsulates the resources of its packages, and can't share a package with another module */
+    private static final String RESOURCE_ROOT = "data-pipeline-admin";
     private static final Set<String> ASSETS = Set.of(
         "logo-255px.png"
     );
 
     public PipelineAdminRenderer(String rootPath)
     {
-        this.pebbleEngine = new PebbleEngine.Builder().build();
+        ClasspathLoader loader = new ClasspathLoader();
+        loader.setPrefix(RESOURCE_ROOT);
+        this.pebbleEngine = new PebbleEngine.Builder().loader(loader).build();
         this.rootPath = rootPath.endsWith("/") ? rootPath.substring(0, rootPath.length() - 1) : rootPath;
     }
 
@@ -55,7 +60,7 @@ public class PipelineAdminRenderer
         if (!ASSETS.contains(assetName))
             throw new IllegalArgumentException("Can't access disallowed asset " + assetName);
 
-        String assetPath = "assets/" + assetName;
+        String assetPath = RESOURCE_ROOT + "/assets/" + assetName;
 
         try (InputStream is = getClass().getClassLoader().getResourceAsStream(assetPath))
         {

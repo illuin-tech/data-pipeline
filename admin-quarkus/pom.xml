@@ -79,6 +79,20 @@
 
     <build>
         <plugins>
+            <!-- Quarkus only runs on the classpath, and its RESTEasy jars don't resolve on the module path: a stable name is as far as this module can go -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.5.1</version>
+                <configuration>
+                    <archive>
+                        <manifestEntries>
+                            <Automatic-Module-Name>tech.illuin.pipeline.admin.quarkus</Automatic-Module-Name>
+                        </manifestEntries>
+                    </archive>
+                </configuration>
+            </plugin>
+
             <plugin>
                 <groupId>io.smallrye</groupId>
                 <artifactId>jandex-maven-plugin</artifactId>

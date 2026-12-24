@@ -1,4 +1,4 @@
-package tech.illuin.pipeline.step;
+package tech.illuin.pipeline.resilience4j.step;
 
 import io.github.resilience4j.retry.RetryConfig;
 import org.junit.jupiter.api.Assertions;

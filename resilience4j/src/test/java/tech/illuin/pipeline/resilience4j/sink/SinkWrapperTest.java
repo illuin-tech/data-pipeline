@@ -1,4 +1,4 @@
-package tech.illuin.pipeline.sink;
+package tech.illuin.pipeline.resilience4j.sink;
 
 import io.github.resilience4j.retry.RetryConfig;
 import io.github.resilience4j.timelimiter.TimeLimiterConfig;

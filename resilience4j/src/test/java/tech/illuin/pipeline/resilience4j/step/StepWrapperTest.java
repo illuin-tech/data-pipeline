@@ -1,4 +1,4 @@
-package tech.illuin.pipeline.step;
+package tech.illuin.pipeline.resilience4j.step;
 
 import io.github.resilience4j.retry.RetryConfig;
 import io.github.resilience4j.timelimiter.TimeLimiterConfig;

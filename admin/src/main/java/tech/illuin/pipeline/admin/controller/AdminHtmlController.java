@@ -27,17 +27,12 @@ public class AdminHtmlController
         this.renderer = renderer;
     }
 
+    @SuppressWarnings("IllegalCatch")
     public void renderAdmin(HttpExchange exchange) throws IOException
     {
         try {
             String output = this.renderer.renderAdmin();
-            
-            byte[] response = output.getBytes(StandardCharsets.UTF_8);
-            exchange.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
-            exchange.sendResponseHeaders(200, response.length);
-            try (OutputStream os = exchange.getResponseBody()) {
-                os.write(response);
-            }
+            sendHtmlResponse(exchange, output);
         }
         catch (Exception e) {
             exchange.sendResponseHeaders(500, -1);
@@ -45,6 +40,7 @@ public class AdminHtmlController
         }
     }
 
+    @SuppressWarnings("IllegalCatch")
     public void renderPipelineDetails(HttpExchange exchange) throws IOException
     {
         try {
@@ -64,13 +60,7 @@ public class AdminHtmlController
                 pipelineId = pipelineId.substring(0, pipelineId.length() - 1);
 
             String output = this.renderer.renderPipelineDetails(pipelineId);
-            
-            byte[] response = output.getBytes(StandardCharsets.UTF_8);
-            exchange.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
-            exchange.sendResponseHeaders(200, response.length);
-            try (OutputStream os = exchange.getResponseBody()) {
-                os.write(response);
-            }
+            sendHtmlResponse(exchange, output);
         }
         catch (HttpException e) {
             exchange.sendResponseHeaders(e.getCode(), -1);
@@ -79,6 +69,16 @@ public class AdminHtmlController
         catch (Exception e) {
             exchange.sendResponseHeaders(500, -1);
             logger.error("Controller error: {}", e.getMessage(), e);
+        }
+    }
+
+    private static void sendHtmlResponse(HttpExchange exchange, String output) throws IOException
+    {
+        byte[] response = output.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
+        exchange.sendResponseHeaders(200, response.length);
+        try (OutputStream os = exchange.getResponseBody()) {
+            os.write(response);
         }
     }
 }

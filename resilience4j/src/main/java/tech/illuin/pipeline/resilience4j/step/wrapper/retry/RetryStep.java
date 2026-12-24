@@ -68,6 +68,7 @@ public class RetryStep<T extends Indexable, I> implements Step<T, I>
         }
     }
 
+    @SuppressWarnings("IllegalCatch")
     private Result executeStep(T object, I input, Object payload, ResultView view, LocalContext context) throws Exception
     {
         try {

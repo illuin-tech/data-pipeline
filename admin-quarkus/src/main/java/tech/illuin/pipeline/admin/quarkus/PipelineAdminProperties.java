@@ -10,6 +10,8 @@ import java.util.Optional;
 public interface PipelineAdminProperties
 {
     @WithDefault("true") boolean enabled();
+
     Optional<List<String>> include();
+
     Optional<List<String>> exclude();
 }

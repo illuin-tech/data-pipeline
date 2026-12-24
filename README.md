@@ -19,7 +19,7 @@ On top of its core feature-set, complying to the `data-pipeline` model comes wit
 
 ## I. Installation
 
-The library requires Java 17+, in order to use it, add the following in your `pom.xml`:
+The library requires Java 21+, in order to use it, add the following in your `pom.xml`:
 
 ```xml
 <dependency>
@@ -267,6 +267,6 @@ pipeline.close();
 
 This project will require you to have the following:
 
-* Java 17+
+* Java 21+
 * Git (versioning)
 * Maven (dependency resolving, publishing and packaging) 

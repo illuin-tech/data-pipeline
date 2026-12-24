@@ -234,3 +234,39 @@ var pipeline = Pipeline.of("my-pipeline")
     //.build()
 ;
 ```
+
+## Java Modules
+
+Each `data-pipeline` artifact is a named Java module, so that an application with a `module-info.java` can require the ones it uses.
+If your application runs on the classpath there is nothing to set up, and you can skip this section.
+
+| artifact                          | module                                 |
+|-----------------------------------|----------------------------------------|
+| `data-pipeline`                   | `tech.illuin.pipeline`                 |
+| `data-pipeline-resilience4j`      | `tech.illuin.pipeline.resilience4j`    |
+| `data-pipeline-admin`             | `tech.illuin.pipeline.admin`           |
+| `data-pipeline-admin-spring-boot` | `tech.illuin.pipeline.admin.spring`    |
+| `data-pipeline-admin-micronaut`   | `tech.illuin.pipeline.admin.micronaut` |
+| `data-pipeline-admin-quarkus`     | `tech.illuin.pipeline.admin.quarkus`   |
+
+Pipelines call [annotated components](/doc/steps.md) through reflection, which means the packages that contain them have to be opened to the `tech.illuin.pipeline` module:
+
+```java
+module my.app
+{
+    requires tech.illuin.pipeline;
+    requires tech.illuin.pipeline.resilience4j;
+
+    // Tokenizer, Matcher and MatchLogger live in there
+    opens my.app.component to tech.illuin.pipeline;
+}
+```
+
+If you forget one, running the pipeline will fail with an `IllegalAccessException` as its root cause, and its message names the package to open.
+
+The same goes for the error handlers, conditions and evaluators you reference in an annotation, such as `@StepConfig(evaluator = MyResultEvaluator.class)`.
+On the other hand, lambdas and components that directly implement `Step`, `Sink` or `Initializer` have no such requirement.
+
+If a component describes itself to the [admin](/doc/admin.md) with its own `Description` type, open the package of that type to `tools.jackson.databind` too, otherwise the REST API can't return it.
+
+> 💡 Quarkus applications run on the classpath, so `data-pipeline-admin-quarkus` only comes with a module name and has no descriptor of its own.

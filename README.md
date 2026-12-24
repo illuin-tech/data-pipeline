@@ -257,6 +257,7 @@ pipeline.close();
   * [Grafana](doc/integrations.md#grafana)
   * [Logback Loki](doc/integrations.md#logback-loki)
   * [Resilience4j](doc/integrations.md#resilience4j)
+  * [Java Modules](doc/integrations.md#java-modules)
 * [Admin](doc/admin.md)
   * [Core Admin](doc/admin_core.md)
   * [Spring Boot Admin](doc/admin_spring_boot.md)

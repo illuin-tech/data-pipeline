@@ -17,11 +17,13 @@ import tech.illuin.pipeline.metering.manager.ObservabilityManager;
 import tech.illuin.pipeline.metering.tag.MetricTags;
 import tech.illuin.pipeline.output.ComponentFamily;
 import tech.illuin.pipeline.output.ComponentTag;
+import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.output.PipelineTag;
 import tech.illuin.pipeline.step.builder.StepDescriptor;
 import tech.illuin.pipeline.step.execution.evaluator.StepStrategy;
 import tech.illuin.pipeline.step.metering.StepMarkerManager;
 import tech.illuin.pipeline.step.metering.StepMetrics;
+import tech.illuin.pipeline.step.result.Item;
 import tech.illuin.pipeline.step.result.MultiResult;
 import tech.illuin.pipeline.step.result.Result;
 import tech.illuin.pipeline.step.result.ResultDescriptor;
@@ -31,6 +33,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
 import static tech.illuin.pipeline.step.execution.evaluator.StrategyBehaviour.*;
 
@@ -50,6 +53,7 @@ public class StepPhase<I> implements PipelinePhase<I>
         this.steps = steps;
         this.uidGenerator = uidGenerator;
         this.observabilityManager = observabilityManager;
+        ItemSources.check(steps);
     }
 
     @Override
@@ -67,9 +71,9 @@ public class StepPhase<I> implements PipelinePhase<I>
                 span.event("step_phase:select_step:" + tag.id());
 
                 /* Arguments are a list of Indexable which satisfy the step's execution predicate */
-                List<Indexable> arguments = io.output().index().stream()
-                    .filter(idx -> !discarded.contains(idx) || step.isPinned())
-                    .filter(idx -> step.canExecute(idx, context))
+                List<? extends Indexable> arguments = getCandidates(step, io.output())
+                    .filter(idx -> step.isPinned() || !isDiscarded(idx, io.output(), discarded))
+                    .filter(idx -> step.canExecute(getSubject(idx), context))
                     .toList();
                 logger.trace("{}#{} retrieved {} arguments for step {}", tag.pipelineTag().pipeline(), tag.pipelineTag().uid(), arguments.size(), tag.id());
 
@@ -84,7 +88,7 @@ public class StepPhase<I> implements PipelinePhase<I>
                     else
                         metrics.resultCounter(result).increment();
 
-                    StepStrategy strategy = step.postEvaluation(result, indexed, io.input(), localContext);
+                    StepStrategy strategy = step.postEvaluation(result, getSubject(indexed), io.input(), localContext);
                     logger.trace("{}#{} received {} signal after step {} over argument {}", tag.pipelineTag().pipeline(), tag.pipelineTag().uid(), strategy, tag.id(), indexed.uid());
                     span.event("step_phase:evaluate_strategy:" + strategy.name());
 
@@ -95,13 +99,13 @@ public class StepPhase<I> implements PipelinePhase<I>
                         else if (result instanceof MultiResult mResult)
                             mResult.results().forEach(r -> {
                                 io.output().results().register(
-                                    indexed.uid(),
+                                    indexed,
                                     new ResultDescriptor<>(this.uidGenerator.generate(), tag, Instant.now(), r)
                                 );
                             });
                         else {
                             io.output().results().register(
-                                indexed.uid(),
+                                indexed,
                                 new ResultDescriptor<>(this.uidGenerator.generate(), tag, Instant.now(), result)
                             );
                         }
@@ -111,7 +115,7 @@ public class StepPhase<I> implements PipelinePhase<I>
                     if (strategy.hasBehaviour(DISCARD_CURRENT))
                         discarded.add(indexed);
                     if (strategy.hasBehaviour(DISCARD_ALL))
-                        discarded.addAll(io.output().index().stream().toList());
+                        discarded.add(io.output().tag());
                     if (strategy.hasBehaviour(STOP_CURRENT))
                         break;
                     if (strategy.hasBehaviour(STOP_ALL))
@@ -141,7 +145,7 @@ public class StepPhase<I> implements PipelinePhase<I>
 
             span.event("step:run");
             logger.trace("{}#{} running step {} over argument {}", tag.pipelineTag().pipeline(), tag.pipelineTag().uid(), name, indexed.uid());
-            Result result = step.execute(indexed, io.input(), io.output(), context);
+            Result result = step.execute(getSubject(indexed), io.input(), io.output().payload(), io.output().results().view(indexed), context);
 
             span.tag("result_type", result.getClass().getName());
             metrics.successCounter().increment();
@@ -161,6 +165,24 @@ public class StepPhase<I> implements PipelinePhase<I>
             metrics.unsetMDC();
             span.end();
         }
+    }
+
+    private static Stream<? extends Indexable> getCandidates(StepDescriptor<?, ?> step, Output output)
+    {
+        if (step.each().isPresent())
+            return output.results().items(step.each().get()).stream();
+        return output.index().stream();
+    }
+
+    /* Discarding an item takes what was produced from it along, discarding the run takes everything */
+    private static boolean isDiscarded(Indexable indexed, Output output, Set<Indexable> discarded)
+    {
+        return discarded.contains(output.tag()) || output.results().lineage(indexed).stream().anyMatch(discarded::contains);
+    }
+
+    private static Indexable getSubject(Indexable indexed)
+    {
+        return indexed instanceof Item item ? item.subject() : indexed;
     }
 
     private ComponentTag createTag(PipelineTag pipelineTag, StepDescriptor<?, ?> step)

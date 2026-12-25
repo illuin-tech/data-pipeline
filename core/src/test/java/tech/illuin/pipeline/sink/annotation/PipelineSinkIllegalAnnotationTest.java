@@ -48,6 +48,15 @@ public class PipelineSinkIllegalAnnotationTest
     }
 
     @Test
+    public void testPipeline__illegalArgument_each_shouldNotCompile()
+    {
+        Assertions.assertThrows(IllegalStateException.class, () -> createNonCompilingPipeline(
+            "test-non-compiling",
+            new IllegalSinkIllegalArgumentEach()
+        ));
+    }
+
+    @Test
     public void testPipeline__illegalArgument_resultView_shouldNotCompile()
     {
         Assertions.assertThrows(IllegalStateException.class, () -> createNonCompilingPipeline(

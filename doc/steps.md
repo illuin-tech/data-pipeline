@@ -392,6 +392,25 @@ public MyResult doStuff(@Latest(name = "my_name") Optional<SomeResult> result) {
 public MyResult doStuff(@Latest(name = "my_name") Stream<SomeResult> results) { /**/ }
 ```
 
+### `@Each`
+
+When an argument is annotated with `@Each`, the pipeline will run the step once for each result of that type, 💡 more information in the ["Running over Results" section](#running-over-results).
+
+If the annotation is put on a non-Result argument type, the pipeline will throw an `IllegalStateException` at build time.
+
+```java
+@StepConfig
+public MyResult doStuff(@Each SomeResult result) { /**/ }
+
+/* By default the step runs over each "current result", it can also be each "latest result" */
+@StepConfig
+public MyResult doStuff(@Each @Latest SomeResult result) { /**/ }
+
+/* Either scope can come with a name */
+@StepConfig
+public MyResult doStuff(@Each @Current(name = "my_name") SomeResult result) { /**/ }
+```
+
 ### `Results` and `ResultView`
 
 The `Results` and `ResultView` arguments give you access to the whole `ResultContainer`, 💡 more information on their respective feature sets in the ["Result Data Model" section](/doc/result_data_model.md#result-container).
@@ -512,6 +531,91 @@ This can be useful if you want to harmonize the generation of UIDs between `data
 
 Typically, if data-lineage is a concern, you might want to persist the [`PipelineTag`](#pipelinetag) or [`ComponentTag`](#componenttag) in some data store.
 It may then be relevant to use the same UID generation strategy for other data models, as these UIDs can have properties such as being [time-stamped](https://github.com/twitter-archive/snowflake/tree/snowflake-2010) or [lexicographically sortable](https://github.com/ulid/spec).
+
+## Running over Results
+
+Some pipelines work on several things at once, such as the documents that match a query, or the products of an order.
+We can have a first step return all of them, and use the `@Each` annotation for the next ones to run once per document:
+
+```java
+public class Librarian
+{
+    @StepConfig(id = "librarian")
+    public List<Document> find(@Input Query query) { /**/ }
+}
+
+public class Translator
+{
+    @StepConfig(id = "translator")
+    public Translation translate(@Each Document document) { /**/ }
+}
+
+public class Reviewer
+{
+    /* This is the translation of that document, not the one of another */
+    @StepConfig(id = "reviewer")
+    public Review review(@Each Document document, @Current Translation translation) { /**/ }
+}
+```
+
+Each document has a run of its own: if we put a [retry](/doc/integrations.md#retry) on the `Translator` and a translation fails, it is the only one to be attempted again.
+
+### What a step runs over
+
+The step goes through the results that a `Stream` argument would have when it starts, in the order they were registered:
+* `@Each Document` is about the "current results", whichever step, error handler or nested pipeline returned them
+* `@Each @Latest Document` also covers the ones of [previous pipelines](/doc/result_data_model.md#pipeline-inheritance-and-result-continuity)
+* `@Each @Current(name = "draft") Document` leaves out those that go by another name
+
+When a document has [several versions](/doc/result_data_model.md#versions-of-a-result), only the most recent one counts.
+
+If there isn't any document, the step doesn't run.
+That's fine for a query that doesn't match anything, but it could also hide a step that is missing, so `@Each` expects a step registered before to be able to return a `Document`.
+If there is none, the pipeline will throw an `IllegalStateException` at build time.
+`@Each @Latest` is exempt from this check, as its results may come from a previous pipeline.
+
+> 🚨 A step can only have a single `@Each` argument.
+> If you need to work on combinations, have a step return them as results of their own: `@Each DocumentPair pair`.
+
+### What a step has access to
+
+During a run over a document, the other arguments of the step can be resolved to:
+* what was returned for that document
+* what was returned by steps that don't have an `@Each` argument, as it is for everyone
+
+The other documents are left out, and so is what was returned for them.
+If you want to compare documents with one another, go without `@Each` and ask for a `@Current Stream<Document>` instead.
+
+What a step returns for a document can have steps running over it in turn, for instance if we cut our documents into pages:
+
+```java
+public class PageSplitter
+{
+    @StepConfig(id = "page-splitter")
+    public List<Page> split(@Each Document document) { /**/ }
+}
+
+public class PageIndexer
+{
+    /* This is the document the page comes from */
+    @StepConfig(id = "page-indexer")
+    public IndexedPage index(@Each Page page, @Current Document document) { /**/ }
+}
+```
+
+There is one thing that crosses these boundaries: a [new version](/doc/result_data_model.md#versions-of-a-result) replaces the previous one for everyone.
+If the runs over each document take a `Summary` and return a more complete one with the same `uid`, each of them carries on from where the previous one left off.
+
+### Conditions and strategies
+
+[Conditions](#conditions) and [result evaluators](#result-evaluators) are evaluated for each document.
+Their `Indexable` argument is the document itself if it implements that interface, or else its `ResultDescriptor`.
+
+`DISCARD_AND_CONTINUE` only discards the document at hand, along with what was returned for it: with the steps above, its pages wouldn't be indexed, but the ones of other documents would.
+The strategies that stop the pipeline do so for all documents.
+
+> 💡 A `Result` has a `name()`, which is also a tag of the [`pipeline.step.result.total` metric](/doc/integrations.md#metrics).
+> With a `record Document(String name)`, this name would be the one of each document, so you may prefer a `title`.
 
 ## Results
 

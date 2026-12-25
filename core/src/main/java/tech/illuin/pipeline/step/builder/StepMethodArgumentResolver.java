@@ -1,5 +1,8 @@
 package tech.illuin.pipeline.step.builder;
 
+import tech.illuin.pipeline.annotation.Current;
+import tech.illuin.pipeline.annotation.Each;
+import tech.illuin.pipeline.annotation.Latest;
 import tech.illuin.pipeline.builder.runner_compiler.argument_resolver.MethodArgumentResolver;
 import tech.illuin.pipeline.builder.runner_compiler.argument_resolver.mapper_factory.*;
 
@@ -24,6 +27,7 @@ public class StepMethodArgumentResolver<T, I, P> implements MethodArgumentResolv
             new InputMapperFactory<>(),
             new ObjectMapperFactory<>(),
             new PayloadMapperFactory<>(),
+            new EachMapperFactory<>(),
             new CurrentMapperFactory<>(),
             new LatestMapperFactory<>(),
             new ContextMapperFactory<>(),
@@ -44,6 +48,8 @@ public class StepMethodArgumentResolver<T, I, P> implements MethodArgumentResolv
         Class<?> parameterType = parameter.getType();
         List<Annotation> parameterAnnotations = Stream.of(parameter.getDeclaredAnnotations())
             .filter(a -> ANNOTATIONS.contains(a.annotationType()))
+            /* Next to @Each, these only tell which results to go through */
+            .filter(a -> !parameter.isAnnotationPresent(Each.class) || !(a instanceof Current || a instanceof Latest))
             .toList()
         ;
 

@@ -12,7 +12,7 @@ import java.util.stream.Stream;
  */
 record Identity(
     Class<?> type,
-    String uid
+    Object uid
 ) {
     private static final ClassValue<Class<?>> DECLARING_TYPES = new ClassValue<>() {
         @Override
@@ -27,11 +27,10 @@ record Identity(
         }
     };
 
-    static Object of(ResultDescriptor<?> descriptor)
+    static Identity of(ResultDescriptor<?> descriptor)
     {
         /* Without an uid, a result is only a version of itself */
-        if (descriptor.resultUid() == null)
-            return new Object();
-        return new Identity(DECLARING_TYPES.get(descriptor.result().getClass()), descriptor.resultUid());
+        Object uid = descriptor.resultUid() == null ? new Object() : descriptor.resultUid();
+        return new Identity(DECLARING_TYPES.get(descriptor.result().getClass()), uid);
     }
 }

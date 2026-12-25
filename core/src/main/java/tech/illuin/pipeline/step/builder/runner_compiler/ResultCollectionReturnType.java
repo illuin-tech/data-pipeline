@@ -1,6 +1,7 @@
 package tech.illuin.pipeline.step.builder.runner_compiler;
 
 import tech.illuin.pipeline.builder.runner_compiler.MethodValidator;
+import tech.illuin.pipeline.commons.Reflection;
 import tech.illuin.pipeline.step.result.Result;
 
 import java.lang.reflect.Method;
@@ -23,8 +24,10 @@ public class ResultCollectionReturnType implements MethodValidator
         if (parameterizedType.getActualTypeArguments().length != 1)
             return false;
 
-        Class<?> argumentType = (Class<?>) parameterizedType.getActualTypeArguments()[0];
-        return Result.class.isAssignableFrom(argumentType);
+        return Reflection.asClass(parameterizedType.getActualTypeArguments()[0])
+            .filter(Result.class::isAssignableFrom)
+            .isPresent()
+        ;
     }
 
     @Override

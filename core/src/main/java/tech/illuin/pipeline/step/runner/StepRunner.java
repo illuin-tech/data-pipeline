@@ -123,6 +123,11 @@ public class StepRunner<T extends Indexable, I> implements Step<T, I>, Describab
         return this.target;
     }
 
+    public Method method()
+    {
+        return this.method;
+    }
+
     public void build(CompiledMethod<StepConfig, T, I> compiled)
     {
         this.method = compiled.method();

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import tech.illuin.pipeline.Pipeline;
 import tech.illuin.pipeline.PipelineException;
 import tech.illuin.pipeline.builder.SimplePipelineBuilder;
+import tech.illuin.pipeline.context.SimpleContext;
 import tech.illuin.pipeline.generic.pipeline.TestResult;
 import tech.illuin.pipeline.input.indexer.Indexable;
 import tech.illuin.pipeline.input.indexer.MultiIndexer;
@@ -14,6 +15,8 @@ import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.step.Step;
 import tech.illuin.pipeline.step.annotation.step.*;
 import tech.illuin.pipeline.step.annotation.step.StepWithException.StepWithExceptionException;
+import tech.illuin.pipeline.step.result.MultiResult;
+import tech.illuin.pipeline.step.result.Result;
 
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -163,6 +166,90 @@ public class PipelineStepAnnotationTest
                 + "->stream(input)",
             result1.get(3).status()
         );
+    }
+
+    @Test
+    public void testPipeline__shouldCompile_each()
+    {
+        Pipeline<Object> pipeline = Assertions.assertDoesNotThrow(() -> createPipeline_each("test-each"));
+
+        Output output = Assertions.assertDoesNotThrow(() -> pipeline.run("input"));
+        Assertions.assertDoesNotThrow(pipeline::close);
+
+        Assertions.assertEquals(List.of("a"), getStatuses(output, "a"));
+        Assertions.assertEquals(List.of("b"), getStatuses(output, "b"));
+    }
+
+    @Test
+    public void testPipeline__shouldCompile_each_current()
+    {
+        Pipeline<Object> pipeline = Assertions.assertDoesNotThrow(() -> createPipeline_each_current("test-each-current"));
+
+        Output output = Assertions.assertDoesNotThrow(() -> pipeline.run("input"));
+        Assertions.assertDoesNotThrow(pipeline::close);
+
+        assertStatusesForEach(output);
+    }
+
+    @Test
+    public void testPipeline__shouldCompile_each_latest()
+    {
+        Pipeline<Object> pipeline = Assertions.assertDoesNotThrow(() -> createPipeline_each_latest("test-each-latest"));
+
+        Output output = Assertions.assertDoesNotThrow(() -> pipeline.run("input"));
+        Assertions.assertDoesNotThrow(pipeline::close);
+
+        assertStatusesForEach(output);
+    }
+
+    private static void assertStatusesForEach(Output output)
+    {
+        Assertions.assertEquals(List.of(
+            "a",
+            "a->single(input)",
+            "a->single(input)->optional(input)",
+            "a+a->single(input)+a->single(input)->optional(input)->stream(input)"
+        ), getStatuses(output, "a"));
+        Assertions.assertEquals(List.of(
+            "b",
+            "b->single(input)",
+            "b->single(input)->optional(input)",
+            "b+b->single(input)+b->single(input)->optional(input)->stream(input)"
+        ), getStatuses(output, "b"));
+    }
+
+    @Test
+    public void testPipeline__shouldCompile_eachLatest()
+    {
+        Pipeline<Object> previous = Assertions.assertDoesNotThrow(() -> createPipeline_each("test-each-previous"));
+        Pipeline<Object> pipeline = Assertions.assertDoesNotThrow(() -> createPipeline_eachLatest("test-each_latest"));
+
+        Output previousOutput = Assertions.assertDoesNotThrow(() -> previous.run("input"));
+        Output output = Assertions.assertDoesNotThrow(() -> pipeline.run("input", new SimpleContext(previousOutput)));
+        Assertions.assertDoesNotThrow(previous::close);
+        Assertions.assertDoesNotThrow(pipeline::close);
+
+        Assertions.assertEquals(List.of("a", "a"), getStatuses(output, "a"));
+        Assertions.assertEquals(List.of("b", "b"), getStatuses(output, "b"));
+    }
+
+    @Test
+    public void testPipeline__shouldCompile_eachNamed()
+    {
+        Pipeline<Object> pipeline = Assertions.assertDoesNotThrow(() -> createPipeline_eachNamed("test-each_named"));
+
+        Output output = Assertions.assertDoesNotThrow(() -> pipeline.run("input"));
+        Assertions.assertDoesNotThrow(pipeline::close);
+
+        Assertions.assertEquals(
+            List.of("each(input)"),
+            output.results().stream("annotation-test").map(TestResult.class::cast).map(TestResult::status).filter(s -> s.startsWith("each")).toList()
+        );
+    }
+
+    private static List<String> getStatuses(Output output, String uid)
+    {
+        return output.results().of(uid).stream(TestResult.class).map(TestResult::status).toList();
     }
 
     @Test
@@ -521,6 +608,52 @@ public class PipelineStepAnnotationTest
             .build();
     }
 
+    public static Pipeline<Object> createPipeline_each(String name)
+    {
+        return Pipeline.of(name)
+            .registerStep((input, results, context) -> MultiResult.of(new TestObject("a"), new TestObject("b")))
+            .registerStep(new StepWithEach())
+            .build();
+    }
+
+    public static Pipeline<Object> createPipeline_each_current(String name)
+    {
+        return Pipeline.of(name)
+            .registerStep((input, results, context) -> MultiResult.of(new TestObject("a"), new TestObject("b")))
+            .registerStep(new StepWithEach())
+            .registerStep(new StepWithInputAndCurrent.ForEach<>())
+            .registerStep(new StepWithInputAndCurrentOptional.ForEach<>())
+            .registerStep(new StepWithInputAndCurrentStream.ForEach<>())
+            .build();
+    }
+
+    public static Pipeline<Object> createPipeline_each_latest(String name)
+    {
+        return Pipeline.of(name)
+            .registerStep((input, results, context) -> MultiResult.of(new TestObject("a"), new TestObject("b")))
+            .registerStep(new StepWithEach())
+            .registerStep(new StepWithInputAndLatest.ForEach<>())
+            .registerStep(new StepWithInputAndLatestOptional.ForEach<>())
+            .registerStep(new StepWithInputAndLatestStream.ForEach<>())
+            .build();
+    }
+
+    public static Pipeline<Object> createPipeline_eachLatest(String name)
+    {
+        return Pipeline.of(name)
+            .registerStep(new StepWithEach.LatestScope())
+            .build();
+    }
+
+    public static Pipeline<Object> createPipeline_eachNamed(String name)
+    {
+        return Pipeline.of(name)
+            .registerStep(new StepWithInput<>())
+            .registerStep(new StepWithInput<>("annotation-named"))
+            .registerStep(new StepWithEach.Named())
+            .build();
+    }
+
     public static Pipeline<String> createPipeline_payload(String name)
     {
         return Pipeline.of(name, (Initializer<String>) (input, context, generator) -> new TestPayload(new TestObject(generator.generate())))
@@ -694,5 +827,5 @@ public class PipelineStepAnnotationTest
 
     public record TestObject(
         String uid
-    ) implements Indexable {}
+    ) implements Indexable, Result {}
 }

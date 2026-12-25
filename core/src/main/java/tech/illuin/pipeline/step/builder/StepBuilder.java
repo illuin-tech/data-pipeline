@@ -1,5 +1,8 @@
 package tech.illuin.pipeline.step.builder;
 
+import tech.illuin.pipeline.annotation.Current;
+import tech.illuin.pipeline.annotation.Each;
+import tech.illuin.pipeline.annotation.Latest;
 import tech.illuin.pipeline.builder.ComponentBuilder;
 import tech.illuin.pipeline.builder.runner_compiler.CompiledMethod;
 import tech.illuin.pipeline.input.indexer.Indexable;
@@ -9,6 +12,8 @@ import tech.illuin.pipeline.step.execution.condition.StepCondition;
 import tech.illuin.pipeline.step.execution.error.StepErrorHandler;
 import tech.illuin.pipeline.step.execution.evaluator.ResultEvaluator;
 import tech.illuin.pipeline.step.execution.wrapper.StepWrapper;
+import tech.illuin.pipeline.step.result.ItemSelector;
+import tech.illuin.pipeline.step.result.Result;
 import tech.illuin.pipeline.step.runner.StepRunner;
 import tech.illuin.pipeline.step.variant.IndexableStep;
 import tech.illuin.pipeline.step.variant.InputStep;
@@ -16,7 +21,11 @@ import tech.illuin.pipeline.step.variant.PayloadStep;
 import tech.illuin.pipeline.step.variant.PipelineStep;
 
 import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Parameter;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
@@ -25,6 +34,7 @@ public class StepBuilder<T extends Indexable, I> extends ComponentBuilder<T, I, 
 {
     private String id;
     private Step<T, I> step;
+    private ItemSelector each;
     private Boolean pinned;
     private StepWrapper<T, I> executionWrapper;
     private StepCondition executionCondition;
@@ -170,6 +180,7 @@ public class StepBuilder<T extends Indexable, I> extends ComponentBuilder<T, I, 
             CompiledMethod<StepConfig, T, I> compiled = this.compiler.compile(stepRunner.target());
             stepRunner.build(compiled);
             config = Optional.of(compiled.config());
+            this.each = resolveEach(compiled.method());
         }
         else
             config = this.checkAnnotation(this.step);
@@ -182,12 +193,39 @@ public class StepBuilder<T extends Indexable, I> extends ComponentBuilder<T, I, 
         return new StepDescriptor<>(
             this.id,
             this.step,
+            this.each,
             this.pinned,
             this.executionWrapper,
             this.executionCondition,
             this.resultEvaluator,
             this.errorHandler
         );
+    }
+
+    private static ItemSelector resolveEach(Method method)
+    {
+        List<Parameter> parameters = Stream.of(method.getParameters())
+            .filter(p -> p.isAnnotationPresent(Each.class))
+            .toList()
+        ;
+        if (parameters.isEmpty())
+            return null;
+        if (parameters.size() > 1)
+            throw new IllegalStateException("There can only be one @Each argument on a step method, what goes with it is expected to be a @Current or a @Latest argument");
+
+        Parameter parameter = parameters.getFirst();
+        Class<? extends Result> type = parameter.getType().asSubclass(Result.class);
+        Current current = parameter.getAnnotation(Current.class);
+        Latest latest = parameter.getAnnotation(Latest.class);
+
+        if (current != null && latest != null)
+            throw new IllegalStateException("@Each goes through the results of a single scope, either @Current or @Latest");
+        if (current != null && current.required() || latest != null && latest.required())
+            throw new IllegalStateException("@Each doesn't support required results, a step runs as many times as there are results");
+
+        if (latest != null)
+            return new ItemSelector(type, latest.name(), true);
+        return new ItemSelector(type, current == null ? "" : current.name(), false);
     }
 
     private void validate()

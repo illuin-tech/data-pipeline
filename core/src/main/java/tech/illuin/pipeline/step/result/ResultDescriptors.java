@@ -64,7 +64,7 @@ public interface ResultDescriptors
     default Stream<ResultDescriptor<?>> latest()
     {
         /* A newer version goes where the first one was, for things to keep their order */
-        Map<Object, ResultDescriptor<?>> versions = new LinkedHashMap<>();
+        Map<Identity, ResultDescriptor<?>> versions = new LinkedHashMap<>();
         this.stream().forEach(rd -> versions.merge(Identity.of(rd), rd, ResultDescriptors::mostRecent));
         return versions.values().stream();
     }

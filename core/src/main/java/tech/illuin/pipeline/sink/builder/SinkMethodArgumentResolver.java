@@ -43,6 +43,9 @@ class SinkMethodArgumentResolver<T, I, P> implements MethodArgumentResolver<T, I
     @Override
     public MethodArgumentMapper<T, I> resolveMapper(Parameter parameter)
     {
+        if (parameter.isAnnotationPresent(Each.class))
+            throw new IllegalStateException("@Each is only supported on step methods, a sink can go through a @Current or a @Latest Stream");
+
         Class<?> parameterType = parameter.getType();
         List<Annotation> parameterAnnotations = Stream.of(parameter.getDeclaredAnnotations())
             .filter(a -> ANNOTATIONS.contains(a.annotationType()))

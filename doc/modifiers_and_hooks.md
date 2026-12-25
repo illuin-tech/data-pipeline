@@ -4,8 +4,7 @@
 
 Error handlers are for acting on exceptions thrown from within a component, typical use-cases include recovering from the error or wrapping the original exception into another exception type.
 
-There are three error handler types, one for each type of component:
-* `InitializerErrorHandler` for initializers, they can produce a payload
+There are two error handler types, one for each type of component:
 * `StepErrorHandler` for steps, they can produce a `Result`
 * `SinkErrorHandler` for sinks
 
@@ -15,7 +14,7 @@ An error handler implementation looks something like this:
 public class MyHandler implements StepErrorHandler
 {
     @Override
-    public Result handle(Exception exception, Object input, Object payload, Results results, Context context)
+    public Result handle(Exception exception, Object input, Results results, LocalContext context)
     {
         logger.error("We did get an error.. ({})", exception.getMessage());
         return new MyResult("..but let's ignore it anyway");
@@ -45,11 +44,11 @@ An exemple for a recovery pattern could look like this:
 
 ```java
 /* Given a hypothetical pipeline builder */
-PayloadPipelineBuilder<String> builder;
+SimplePipelineBuilder<String> builder;
 /* Given a hypothetical recovery pipeline with a String input */
 Pipeline<String> recovery;
 
-PipelineErrorHandler recoveryHandler = (exception, previous, input, context) -> recovery.run(
+PipelineErrorHandler recoveryHandler = (exception, previous, input, context, tag) -> recovery.run(
     (String) input,
     new SimpleContext(previous).copyFrom(context)
 );
@@ -64,7 +63,7 @@ Note that the context inherits from the previous run, so `Result` created by the
 Wrappers are for encapsulating the execution of pipeline components, they allow the execution of additional logic before and/or after a component is executed.
 They can do things as varied as performing retries if a component fails, or ensuring execution rate limitations (💡 notably, see current [`resilience4j` integrations](/doc/integrations.md#resilience4j)).
 
-At the time of this writing, only `Step` and `Sink` components can be wrapped.
+Both `Step` and `Sink` components can be wrapped.
 Due to differences in their respective signatures and role within a `Pipeline`, each have matching wrapper contracts:
 * `StepWrapper` for steps
 * `SinkWrapper` for sinks
@@ -72,14 +71,14 @@ Due to differences in their respective signatures and role within a `Pipeline`, 
 A custom `StepWrapper` may look like the following, it takes the current step as input, and returns the step that should run in its stead:
 
 ```java
-public class MyWrapper<T, I> implements StepWrapper<T, I>
+public class MyWrapper<T extends Indexable, I> implements StepWrapper<T, I>
 {
     @Override
     public Step<T, I> wrap(Step<T, I> step)
     {
-        return (object, input, payload, results, context) -> {
+        return (object, input, results, context) -> {
             System.out.println("This is something I need to print before");
-            return step.execute(object, input, payload, results, context);
+            return step.execute(object, input, results, context);
         };
     }
 }
@@ -174,7 +173,7 @@ public class MyAuthorResolver implements AuthorResolver<MyInputType>
 }
 ```
 
-Authorship is used in pipeline and component tags, respectively produced at each pipeline and component (initializer, step, sink) run, 💡 see [the relevant section for more details on that](/doc/result_data_model.md#tags-and-lineage).   
+Authorship is used in pipeline and component tags, respectively produced at each pipeline and component (step, sink) run, 💡 see [the relevant section for more details on that](/doc/result_data_model.md#tags-and-lineage).   
 
 ## Tag Resolvers
 

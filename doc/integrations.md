@@ -36,11 +36,6 @@ Each of these have a number of predefined tags like the `pipeline` name, or a `r
 | pipeline       | `pipeline.run.success`                    | `counter` | `pipeline`                       | Total count of successful pipeline runs    |
 | pipeline       | `pipeline.run.failure`                    | `counter` | `pipeline`                       | Total count of failed pipeline runs        |
 | pipeline       | `pipeline.run.error.total`                | `counter` | `pipeline` `error`               | Total count of pipeline exceptions         |
-| initialization | `pipeline.initialization.run`             | `timer`   | `pipeline` `initializer`         | Initializer execution timer                |
-| initialization | `pipeline.initialization.run.total`       | `counter` | `pipeline` `initializer`         | Total count of initializer runs            |
-| initialization | `pipeline.initialization.run.success`     | `counter` | `pipeline` `initializer`         | Total count of successful initializer runs |
-| initialization | `pipeline.initialization.run.failure`     | `counter` | `pipeline` `initializer`         | Total count of failed initializer runs     |
-| initialization | `pipeline.initialization.error.total`     | `counter` | `pipeline` `initializer` `error` | Total count of initializer exceptions      |
 | step           | `pipeline.step.run`                       | `timer`   | `pipeline` `step`                | Step execution timer                       |
 | step           | `pipeline.step.run.total`                 | `counter` | `pipeline` `step`                | Total count of step runs                   |
 | step           | `pipeline.step.run.success`               | `counter` | `pipeline` `step`                | Total count of successful step runs        |
@@ -57,7 +52,7 @@ Each of these have a number of predefined tags like the `pipeline` name, or a `r
 
 `data-pipeline` also manages tracing spans via `micrometer-tracing` on core components:
 * pipeline execution
-* pipeline phases: initialization, steps and sinks
+* pipeline phases: steps and sinks
 
 In order to enable tracing through micrometer, pass a `io.micrometer.tracing.Tracer` to the pipeline builder:
 
@@ -86,13 +81,6 @@ In which case, the following metrics should become available:
 | `pipeline_run_success_total`                | `pipeline.run.success`                | `counter` | `pipeline`                          | Total count of successful pipeline runs            |
 | `pipeline_run_failure_total`                | `pipeline.run.failure`                | `counter` | `pipeline`                          | Total count of failed pipeline runs                |
 | `pipeline_run_error_total`                  | `pipeline.run.error.total`            | `counter` | `pipeline` `error`                  | Total count of pipeline exceptions                 |
-| `pipeline_initialization_run_seconds_count` | `pipeline.initialization.run`         | `counter` | `pipeline` `initializer`            | Total count of initializer runs (micrometer Timer) |
-| `pipeline_initialization_run_seconds_sum`   | `pipeline.initialization.run`         | `counter` | `pipeline` `initializer`            | Total seconds spent in initializer runs            |
-| `pipeline_initialization_run_seconds_max`   | `pipeline.initialization.run`         | `gauge`   | `pipeline` `initializer`            | Max. seconds spent in an initializer run           |
-| `pipeline_initialization_run_total`         | `pipeline.initialization.run.total`   | `counter` | `pipeline` `initializer`            | Total count of initializer runs                    |
-| `pipeline_initialization_run_success_total` | `pipeline.initialization.run.success` | `counter` | `pipeline` `initializer`            | Total count of initializer pipeline runs           |
-| `pipeline_initialization_run_failure_total` | `pipeline.initialization.run.failure` | `counter` | `pipeline` `initializer`            | Total count of failed initializer runs             |
-| `pipeline_initialization_error_total`       | `pipeline.initialization.error.total` | `counter` | `pipeline` `initializer` `error`    | Total count of initializer exceptions              |
 | `pipeline_step_run_seconds_count`           | `pipeline.step.run`                   | `counter` | `pipeline` `step`                   | Total count of step runs (micrometer Timer)        |
 | `pipeline_step_run_seconds_sum`             | `pipeline.step.run`                   | `counter` | `pipeline` `step`                   | Total seconds spent in step runs                   |
 | `pipeline_step_run_seconds_max`             | `pipeline.step.run`                   | `gauge`   | `pipeline` `step`                   | Max. seconds spent in an step run                  |
@@ -265,7 +253,7 @@ module my.app
 If you forget one, running the pipeline will fail with an `IllegalAccessException` as its root cause, and its message names the package to open.
 
 The same goes for the error handlers, conditions and evaluators you reference in an annotation, such as `@StepConfig(evaluator = MyResultEvaluator.class)`.
-On the other hand, lambdas and components that directly implement `Step`, `Sink` or `Initializer` have no such requirement.
+On the other hand, lambdas and components that directly implement `Step` or `Sink` have no such requirement.
 
 If a component describes itself to the [admin](/doc/admin.md) with its own `Description` type, open the package of that type to `tools.jackson.databind` too, otherwise the REST API can't return it.
 

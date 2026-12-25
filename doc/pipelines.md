@@ -29,7 +29,6 @@ var pipeline = Pipeline.<String>of("my-pipeline")
 ```
 
 The pipeline builder is the place where you can specify which component to use:
-* an `Initializer` when applicable, coupled with one or more `Indexer` functions (more details [in the Initializer section](/doc/initializers.md))
 * zero or more `Step` functions (more details [in the Steps section](/doc/steps.md))
 * zero or more `Sink` functions (more details [in the Sinks section](/doc/sinks.md))
 
@@ -51,8 +50,7 @@ The pipeline builder is the place where you can specify which component to use:
 
 From the outside, pipelines can accept a single `input` and produce a structured `Output` object aggregating `Step` results and other metadata. 
 
-From the inside, pipeline executions are organized in sequentially executed phases, there are three phases:
-* the `Initialization Phase` documented in the [initializers section](/doc/initializers.md)
+From the inside, pipeline executions are organized in sequentially executed phases, there are two phases:
 * the `Step Phase` documented in the [steps section](/doc/steps.md)
 * the `Sink Phase` documented in the [sinks sections](/doc/sinks.md)
 
@@ -65,16 +63,14 @@ OUTPUT((output))
 subgraph PIPELINE[Pipeline]
     direction LR
 
-    INITIALIZATION_PHASE[Initialization Phase]:::init
     STEP_PHASE[Step Phase]:::step
     SINK_PHASE[Sink Phase]:::sink
 end
 
 INPUT --> PIPELINE --> OUTPUT
-INITIALIZATION_PHASE --> STEP_PHASE --> SINK_PHASE 
+STEP_PHASE --> SINK_PHASE
 
 classDef optional stroke-dasharray: 6 6;
-classDef init stroke:yellow;
 classDef step stroke:#0f0;
 classDef sink stroke:#f00;
 ```
@@ -100,6 +96,39 @@ Calling a `Pipeline` without input is equivalent to a `null` input, which is a p
 ```java
 pipeline.run();
 ```
+
+Quite often, the input only tells what the pipeline has to work on, such as an order number instead of the order itself.
+In that case we can have the first step load the actual thing, which the next ones get like any other result:
+
+```java
+public class OrderLoader
+{
+    private final OrderRepository orders;
+
+    public OrderLoader(OrderRepository orders)
+    {
+        this.orders = orders;
+    }
+
+    @StepConfig(id = "order-loader")
+    public Order load(@Input String orderNumber)
+    {
+        return this.orders.find(orderNumber).orElseThrow();
+    }
+}
+
+public class StockChecker
+{
+    @StepConfig(id = "stock-checker")
+    public StockLevel check(@Current Order order) { /**/ }
+}
+```
+
+If there are several of them, like all the orders of a customer, the loader can return a list and the next steps [run once for each order](/doc/steps.md#running-over-results).
+
+> 💡 If the loader fails, so does the run, unless the pipeline has a default [error handler](/doc/steps.md#error-handlers) that turns exceptions into results.
+> In that case the run goes on, and the steps that ask for the order are skipped.
+> If you'd rather have it fail, give the loader a handler of its own: `withErrorHandler(StepErrorHandler.RETHROW_ALL)`.
 
 ### Context
 
@@ -128,7 +157,7 @@ Inheriting from a previous pipeline is done by initializing the `Context` with t
 Pipeline inheritance is covered in more details in the ["Result Data Model documentation"](/doc/result_data_model.md#pipeline-inheritance-and-result-continuity)
 
 ```java
-//Output<?> output;
+//Output output;
 pipeline.run("some string", new SimpleContext(output));
 ```
 
@@ -146,7 +175,6 @@ The `Output` is the final byproduct of a `Pipeline`, most use-cases for `data-pi
 The `Output` object aggregates:
 * all produced step results 
 * the context that was produced for the run
-* the payload that was produced for the run (see the [Initializers documentation](/doc/initializers.md) for more details on payloads)
 
 ```java
 var pipeline = Pipeline.<String>of("my-pipeline")
@@ -174,9 +202,9 @@ A custom factory looks something like this:
 public class MyFactory<I> implements OutputFactory<I>
 {
     @Override
-    public Output create(PipelineTag tag, I input, Object payload, Context context)
+    public Output create(PipelineTag tag, I input, Context context)
     {
-        return new MyCustomOutput<>(tag, payload, context);
+        return new MyCustomOutput(tag, context);
     }
 }
 ```

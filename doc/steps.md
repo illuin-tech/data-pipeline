@@ -105,7 +105,7 @@ All of these are optional, but can be very useful in implementing more sophistic
 
 The `StepCondition` is a predicate which role is to determine whether the `Step` will be executed based on two types of information:
 * the `Context`, most likely for its metadata (see [the relevant documentation](/doc/pipelines.md#context)) 
-* the `Indexable` being considered for execution, this makes it possible to partition behaviour between different `Indexer` outputs (see the [Initializers documentation](/doc/initializers.md#indexers) for more on that)
+* the `Indexable` being considered for execution: the result that a step with an [`@Each` argument](#each) is about to run over (see [Conditions and strategies](#conditions-and-strategies) for more on that), or the run's `PipelineTag` for any other step
 
 In the example below, we leverage the generic `MetadataCondition` implementation for performing a check on the `"tokenizer"` key:
 
@@ -134,14 +134,6 @@ A condition can also be applied via the `@StepConfig` annotation if the `StepCon
 public MyResult doStuff() { /**/ }
 ```
 
-...or, you can use the default type-based condition for filtering objects ([in the @Object sense](/doc/initializers.md#indexers)) of a given type:  
-
-```java
-/* This step will only run when the execution object is a MyType subclass */
-@StepConfig(conditionOnClass = MyType.class)
-public MyResult doStuff() { /**/ }
-```
-
 ### Error Handlers
 
 The `StepErrorHandler` is a wrapper which role is to act on exceptions thrown by the `Step` it is applied to.
@@ -155,7 +147,7 @@ There are two ways `StepErrorHandler` are typically used:
 Pipeline<String> pipeline = Pipeline.<String>of("string-processor")
     .registerStep(builder -> builder
         .step(new Tokenizer())
-        .withErrorHandler((ex, in, payload, results, ctx) -> new ErrorResult("This didn't go as planned: " + ex.getMessage(), ex))
+        .withErrorHandler((ex, in, results, ctx) -> new ErrorResult("This didn't go as planned: " + ex.getMessage(), ex))
     )
     /* If we register other steps after the above, they will get executed */
     .build()
@@ -188,7 +180,7 @@ A `ResultEvaluator` is a function that takes the step's return value as input, a
 
 At the time of this writing a `StepStrategy` can be one of the following ; with `CONTINUE` being the default success strategy, and `EXIT` being the default exception strategy. 
 
-| strategy                    | register result | retain object | run remaining steps | run pinned steps | run sinks |
+| strategy                    | register result | retain item   | run remaining steps | run pinned steps | run sinks |
 |-----------------------------|-----------------|---------------|---------------------|------------------|-----------|
 | `CONTINUE`                  | yes             | yes           | yes                 | yes              | yes       |
 | `SKIP`                      | no              | yes           | yes                 | yes              | yes       |
@@ -196,6 +188,9 @@ At the time of this writing a `StepStrategy` can be one of the following ; with 
 | `STOP`                      | yes             | -             | no                  | yes              | yes       |
 | `ABORT`                     | yes             | -             | no                  | no               | yes       |
 | `EXIT` (or exception throw) | yes             | -             | no                  | no               | no        |
+
+For a step with an [`@Each` argument](#each), the item is the result it is running over: if it isn't retained, later steps leave it out.
+For any other step the item is the run as a whole, so `DISCARD_AND_CONTINUE` leaves nothing for the remaining steps and amounts to a `STOP`.
 
 For instance, if we want a `ResultEvaluator` that will stop the pipeline as soon as a specific `Result` is found:
 
@@ -228,7 +223,7 @@ Pipeline<String> pipeline = Pipeline.<String>of("string-processor")
 Pipeline<String> pipeline = Pipeline.<String>of("string-processor")
     .registerStep(builder -> builder
         .step(new Tokenizer())
-        .withEvaluator(new MyResultEvaluator())
+        .withEvaluation(new MyResultEvaluator())
     )
     /* ...and others */
     .build()
@@ -257,9 +252,9 @@ public static class MyWrapper<T extends Indexable, I> implements StepWrapper<T, 
     @Override
     public Step<T, I> wrap(Step<T, I> step)
     {
-        return (obj, in, payload, res, ctx) -> {
+        return (obj, in, res, ctx) -> {
             // do stuff
-            return step.execute(obj, in, payload, res, ctx);
+            return step.execute(obj, in, res, ctx);
         };
     }
 }
@@ -425,28 +420,6 @@ public MyResult doStuff(Results results)
 }
 ```
 
-### `@Payload`
-
-The pipeline's payload can be passed as argument with the `@Payload` annotation, 💡 more information on payloads [in the initializer section](/doc/initializers.md).
-
-If the requested and actual types do not match, an `IllegalArgumentException` will be thrown at execution time.
-
-```java
-@StepConfig
-public MyResult doStuff(@Payload MyPayload payload) { /**/ }
-```
-
-### `@Object`
-
-The current object can be passed as argument with the `@Object` annotation, 💡 more information on objects [in the initializer section](/doc/initializers.md#indexers).
-
-If the requested and actual types do not match, an `IllegalArgumentException` will be thrown at execution time.
-
-```java
-@StepConfig
-public MyResult doStuff(@Object SomeIndexable object) { /**/ }
-```
-
 ### `PipelineTag`
 
 The `PipelineTag` can be passed as argument, they are mapped by type so no specific annotation is required.
@@ -475,7 +448,7 @@ The `ComponentTag` can be passed as argument, they are mapped by type so no spec
 Component tags are generated at the start of each component run and contain the following properties:
 * a `uid` as generated [by the `UIDGenerator`](/doc/modifiers_and_hooks.md#uid-generators)
 * an `id` name as defined [by its configuration](#configuration)
-* a `family` name depending on the type of component (`INITIALIZER`, `STEP` or `SINK`)
+* a `family` name depending on the type of component (`STEP` or `SINK`)
 * a `pipelineTag` reference to [current pipeline's `PipelineTag`](#pipelinetag) 
 
 ```java

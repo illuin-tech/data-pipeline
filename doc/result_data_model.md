@@ -58,13 +58,13 @@ A typical `PipelineTag` may look like this:
 }
 ```
 
-They can be injected in `Initializer`, `Step` and `Sink` functions by type as described in their respective documentation.
+They can be injected in `Step` and `Sink` functions by type as described in their respective documentation.
 
 ### `ComponentTag`
 
 The `ComponentTag` is generated at the start of each component run (step, sink, etc.), containing:
 * a component `id` (as determined by the component's `id`)
-* a component `family` depending on the type of component (`INITIALIZER`, `STEP` or `SINK`)
+* a component `family` depending on the type of component (`STEP` or `SINK`)
 * a run unique `uid` (as [determined by the `UIDGenerator`](/doc/modifiers_and_hooks.md#uid-generators))
 * a run `pipelineTag` reference to current pipeline's `PipelineTag`
 
@@ -83,7 +83,7 @@ A typical `ComponentTag` may look like this:
 }
 ```
 
-They can be injected in `Initializer`, `Step` and `Sink` functions by type as described in their respective documentation.
+They can be injected in `Step` and `Sink` functions by type as described in their respective documentation.
 
 ## Result Container
 
@@ -150,5 +150,5 @@ Setting it up is done the following way:
 ```java
 var firstOutput = firstPipeline.run("some-input");
 
-otherPipeline.run("other-input", new SimpleContext<>(firstOutput));
+otherPipeline.run("other-input", new SimpleContext(firstOutput));
 ```

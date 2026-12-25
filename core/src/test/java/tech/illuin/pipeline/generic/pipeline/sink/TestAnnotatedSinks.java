@@ -52,7 +52,7 @@ public class TestAnnotatedSinks
         public void execute(Output output, LocalContext context)
         {
             logger.info("test:{}: ~", this.name);
-            this.function.accept(output.payload());
+            this.function.accept(output);
         }
     }
 }

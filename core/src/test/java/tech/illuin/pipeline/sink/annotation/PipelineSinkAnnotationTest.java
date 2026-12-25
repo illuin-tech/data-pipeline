@@ -97,12 +97,12 @@ public class PipelineSinkAnnotationTest
     public void testPipeline__shouldCompile_output()
     {
         StringCollector collector = new StringCollector();
-        Pipeline<String> pipeline = Assertions.assertDoesNotThrow(() -> createPipeline_output("test-output", collector));
+        Pipeline<Object> pipeline = Assertions.assertDoesNotThrow(() -> createPipeline_output("test-output", collector));
 
         Output output = Assertions.assertDoesNotThrow(() -> pipeline.run("input"));
         Assertions.assertDoesNotThrow(pipeline::close);
 
-        Assertions.assertEquals(output.payload(TestPayload.class).object().uid(), collector.get());
+        Assertions.assertEquals(output.tag().uid(), collector.get());
     }
 
     @Test
@@ -431,10 +431,9 @@ public class PipelineSinkAnnotationTest
             .build();
     }
 
-    public static Pipeline<String> createPipeline_output(String name, StringCollector collector)
+    public static Pipeline<Object> createPipeline_output(String name, StringCollector collector)
     {
-        return Pipeline.of(name, (Initializer<String>) (input, context, generator) -> new TestPayload(new TestObject(generator.generate())))
-            .registerIndexer((SingleIndexer<TestPayload>) TestPayload::object)
+        return Pipeline.of(name)
             .registerSink(new SinkWithOutput(collector))
             .build();
     }

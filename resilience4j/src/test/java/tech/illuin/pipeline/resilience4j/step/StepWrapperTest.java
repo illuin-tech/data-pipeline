@@ -5,18 +5,13 @@ import io.github.resilience4j.timelimiter.TimeLimiterConfig;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import tech.illuin.pipeline.Pipeline;
-import tech.illuin.pipeline.builder.PayloadPipelineBuilder;
+import tech.illuin.pipeline.builder.SimplePipelineBuilder;
 import tech.illuin.pipeline.generic.wrapper.config.TestTimeLimiterStepHandler;
 import tech.illuin.pipeline.generic.wrapper.config.TestRetryStepHandler;
-import tech.illuin.pipeline.context.LocalContext;
-import tech.illuin.pipeline.input.uid_generator.UIDGenerator;
 import tech.illuin.pipeline.resilience4j.execution.wrapper.RetryWrapper;
 import tech.illuin.pipeline.resilience4j.execution.wrapper.TimeLimiterWrapper;
-import tech.illuin.pipeline.generic.TestFactory;
-import tech.illuin.pipeline.generic.model.A;
 import tech.illuin.pipeline.generic.pipeline.step.TestStep;
 import tech.illuin.pipeline.input.indexer.Indexable;
-import tech.illuin.pipeline.input.indexer.SingleIndexer;
 import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.resilience4j.execution.wrapper.config.retry.RetryWrapperConfig;
 import tech.illuin.pipeline.resilience4j.execution.wrapper.config.timelimiter.TimeLimiterWrapperConfig;
@@ -43,7 +38,7 @@ public class StepWrapperTest
         Output output = Assertions.assertDoesNotThrow(() -> pipeline.run());
         Assertions.assertDoesNotThrow(pipeline::close);
 
-        Assertions.assertIterableEquals(List.of("1", "2", "3"), getResultTypes(output, output.payload(A.class)));
+        Assertions.assertIterableEquals(List.of("1", "2", "3"), getResultTypes(output));
 
         Assertions.assertEquals(1, output.results().size());
         Assertions.assertEquals(3, output.results().current().count());
@@ -66,7 +61,7 @@ public class StepWrapperTest
         Output output = Assertions.assertDoesNotThrow(() -> pipeline.run());
         Assertions.assertDoesNotThrow(pipeline::close);
 
-        Assertions.assertIterableEquals(List.of("1", "2", "3"), getResultTypes(output, output.payload(A.class)));
+        Assertions.assertIterableEquals(List.of("1", "2", "3"), getResultTypes(output));
 
         Assertions.assertEquals(1, output.results().size());
         Assertions.assertEquals(3, output.results().current().count());
@@ -114,8 +109,7 @@ public class StepWrapperTest
     private static Pipeline<Void> createPipelineWithWrappers(StepWrapper<Indexable, Void> firstWrapper, StepWrapper<Indexable, Void> secondWrapper, ExecutorService executorService)
     {
         AtomicInteger counter = new AtomicInteger(0);
-        PayloadPipelineBuilder<Void> builder =  Pipeline.of("test-wrapper-combined", (Void input, LocalContext context, UIDGenerator generator) -> TestFactory.initializerOfEmpty(input, context, generator))
-            .registerIndexer(SingleIndexer.auto())
+        SimplePipelineBuilder<Void> builder = Pipeline.<Void>of("test-wrapper-combined")
             .registerStep(new TestStep<>("1", "ok"))
             .registerStep(sb -> sb
                 .withId("retried-test-step")

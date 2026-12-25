@@ -1,6 +1,7 @@
 package tech.illuin.pipeline.generic.model;
 
 import tech.illuin.pipeline.input.indexer.Indexable;
+import tech.illuin.pipeline.step.result.Result;
 
 import java.util.List;
 
@@ -10,4 +11,4 @@ import java.util.List;
 public record A(
     String uid,
     List<B> bs
-) implements Indexable {}
+) implements Indexable, Result {}

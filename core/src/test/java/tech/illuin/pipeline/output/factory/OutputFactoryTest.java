@@ -4,8 +4,6 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import tech.illuin.pipeline.Pipeline;
 import tech.illuin.pipeline.context.Context;
-import tech.illuin.pipeline.generic.model.B;
-import tech.illuin.pipeline.generic.pipeline.initializer.TestAnnotatedInitializers.Default;
 import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.output.PipelineTag;
 
@@ -21,7 +19,7 @@ public class OutputFactoryTest
     {
         AtomicInteger counter = new AtomicInteger(0);
 
-        var pipeline = Assertions.assertDoesNotThrow(() -> Pipeline.of("test-output-factory", new Default<Void, B>("b-init", (gen, v) -> new B(gen.generate(), "b")))
+        var pipeline = Assertions.assertDoesNotThrow(() -> Pipeline.<Void>of("test-output-factory")
             .setOutputFactory(CustomOutput::new)
             .registerSink((out, ctx) -> {
                 if (out instanceof CustomOutput)

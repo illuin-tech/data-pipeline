@@ -42,7 +42,7 @@ public class PipelineStepIllegalAnnotationTest
     {
         Assertions.assertThrows(IllegalStateException.class, () -> createNonCompilingPipeline(
             "test-non-compiling",
-            new IllegalStepMultipleAnnotations<>()
+            new IllegalStepMultipleAnnotations()
         ));
     }
 

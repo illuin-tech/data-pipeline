@@ -5,15 +5,11 @@ import io.github.resilience4j.timelimiter.TimeLimiterConfig;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import tech.illuin.pipeline.Pipeline;
-import tech.illuin.pipeline.builder.PayloadPipelineBuilder;
+import tech.illuin.pipeline.builder.SimplePipelineBuilder;
 import tech.illuin.pipeline.generic.wrapper.config.TestTimeLimiterSinkHandler;
 import tech.illuin.pipeline.generic.wrapper.config.TestRetrySinkHandler;
-import tech.illuin.pipeline.context.LocalContext;
-import tech.illuin.pipeline.input.uid_generator.UIDGenerator;
 import tech.illuin.pipeline.resilience4j.execution.wrapper.RetryWrapper;
 import tech.illuin.pipeline.resilience4j.execution.wrapper.TimeLimiterWrapper;
-import tech.illuin.pipeline.generic.TestFactory;
-import tech.illuin.pipeline.input.indexer.SingleIndexer;
 import tech.illuin.pipeline.resilience4j.execution.wrapper.config.retry.RetryWrapperConfig;
 import tech.illuin.pipeline.resilience4j.execution.wrapper.config.timelimiter.TimeLimiterWrapperConfig;
 import tech.illuin.pipeline.sink.execution.wrapper.SinkWrapper;
@@ -97,8 +93,7 @@ public class SinkWrapperTest
 
     private static Pipeline<Void> createPipelineWithWrappers(SinkWrapper firstWrapper, SinkWrapper secondWrapper, AtomicInteger counter, ExecutorService executorService)
     {
-        PayloadPipelineBuilder<Void> builder = Pipeline.of("test-wrapper-combined", (Void input, LocalContext context1, UIDGenerator generator) -> TestFactory.initializerOfEmpty(input, context1, generator))
-            .registerIndexer(SingleIndexer.auto())
+        SimplePipelineBuilder<Void> builder = Pipeline.<Void>of("test-wrapper-combined")
             .registerSink(b -> b
                 .sink((output, context) -> {
                     if (counter.getAndIncrement() < 2)

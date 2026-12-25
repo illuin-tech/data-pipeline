@@ -34,7 +34,7 @@ public class PipelineSinkIllegalAnnotationTest
     {
         Assertions.assertThrows(IllegalStateException.class, () -> createNonCompilingPipeline(
             "test-non-compiling",
-            new IllegalSinkMultipleAnnotations<>()
+            new IllegalSinkMultipleAnnotations()
         ));
     }
 

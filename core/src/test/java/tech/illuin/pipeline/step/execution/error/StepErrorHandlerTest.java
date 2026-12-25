@@ -2,15 +2,8 @@ package tech.illuin.pipeline.step.execution.error;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import tech.illuin.pipeline.context.Context;
-import tech.illuin.pipeline.generic.model.A;
 import tech.illuin.pipeline.generic.pipeline.TestResult;
-import tech.illuin.pipeline.input.indexer.Indexable;
-import tech.illuin.pipeline.input.initializer.execution.error.InitializerErrorHandler;
 import tech.illuin.pipeline.step.result.Result;
-import tech.illuin.pipeline.step.result.Results;
-
-import static java.util.Collections.emptyList;
 
 public class StepErrorHandlerTest
 {

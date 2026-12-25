@@ -1,6 +1,7 @@
 package tech.illuin.pipeline.generic.model;
 
 import tech.illuin.pipeline.input.indexer.Indexable;
+import tech.illuin.pipeline.step.result.Result;
 
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
@@ -8,4 +9,4 @@ import tech.illuin.pipeline.input.indexer.Indexable;
 public record B(
     String uid,
     String name
-) implements Indexable {}
+) implements Indexable, Result {}

@@ -10,7 +10,6 @@ import tech.illuin.pipeline.context.SimpleContext;
 import tech.illuin.pipeline.execution.error.PipelineErrorHandler;
 import tech.illuin.pipeline.input.author_resolver.AuthorResolver;
 import tech.illuin.pipeline.input.indexer.Indexable;
-import tech.illuin.pipeline.input.initializer.builder.InitializerAssembler;
 import tech.illuin.pipeline.input.initializer.builder.InitializerDescriptor;
 import tech.illuin.pipeline.observer.Observer;
 import tech.illuin.pipeline.output.Output;
@@ -119,14 +118,9 @@ public class PipelineBuilderTest
     }
 
     @Test
-    public void test__payload__withAssemblers()
+    public void test__withAssemblers()
     {
-        InitializerAssembler<Object> initializer = b -> b
-            .withId("init-builder")
-            .initializer((input, context, generator) -> new TestIndexable(generator.generate()))
-        ;
-
-        var builder = Assertions.assertDoesNotThrow(() -> Pipeline.of("test-payload", initializer)
+        var builder = Assertions.assertDoesNotThrow(() -> Pipeline.of("test-assemblers")
             .setAuthorResolver(authorResolver)
             .setDefaultStepErrorHandler(stepErrorHandler)
             .setDefaultSinkErrorHandler(sinkErrorHandler)

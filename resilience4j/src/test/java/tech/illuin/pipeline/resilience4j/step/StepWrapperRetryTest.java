@@ -6,11 +6,8 @@ import org.junit.jupiter.api.Test;
 import tech.illuin.pipeline.Pipeline;
 import tech.illuin.pipeline.PipelineException;
 import tech.illuin.pipeline.annotation.Each;
-import tech.illuin.pipeline.generic.TestFactory;
-import tech.illuin.pipeline.generic.model.A;
 import tech.illuin.pipeline.generic.pipeline.step.TestResult;
 import tech.illuin.pipeline.generic.pipeline.step.TestStep;
-import tech.illuin.pipeline.input.indexer.SingleIndexer;
 import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.resilience4j.execution.wrapper.RetryWrapper;
 import tech.illuin.pipeline.step.annotation.StepConfig;
@@ -38,7 +35,7 @@ public class StepWrapperRetryTest
         Output output = Assertions.assertDoesNotThrow(() -> pipeline.run());
         Assertions.assertDoesNotThrow(pipeline::close);
 
-        Assertions.assertIterableEquals(List.of("1", "2", "3"), getResultTypes(output, output.payload(A.class)));
+        Assertions.assertIterableEquals(List.of("1", "2", "3"), getResultTypes(output));
 
         Assertions.assertEquals(1, output.results().size());
         Assertions.assertEquals(3, output.results().current().count());
@@ -55,7 +52,7 @@ public class StepWrapperRetryTest
         Output output = Assertions.assertDoesNotThrow(() -> pipeline.run());
         Assertions.assertDoesNotThrow(pipeline::close);
 
-        Assertions.assertIterableEquals(List.of("1", "2", "3"), getResultTypes(output, output.payload(A.class)));
+        Assertions.assertIterableEquals(List.of("1", "2", "3"), getResultTypes(output));
 
         Assertions.assertEquals(1, output.results().size());
         Assertions.assertEquals(3, output.results().current().count());
@@ -91,8 +88,7 @@ public class StepWrapperRetryTest
     public static Pipeline<Void> createErrorRetryPipeline(Supplier<Exception> errorSupplier, Predicate<Throwable> retryPredicate)
     {
         var counter = new AtomicInteger(0);
-        return Pipeline.of("test-error-retry", TestFactory::initializerOfEmpty)
-            .registerIndexer(SingleIndexer.auto())
+        return Pipeline.<Void>of("test-error-retry")
             .registerStep(new TestStep<>("1", "ok"))
             .registerStep(builder -> builder
                 .step(new TestStep<>("2", b -> {

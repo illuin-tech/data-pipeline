@@ -16,20 +16,23 @@ import tech.illuin.pipeline.observer.descriptor.DescriptionNotAvailableException
 import tech.illuin.pipeline.observer.descriptor.describable.Describable;
 import tech.illuin.pipeline.observer.descriptor.describable.Description;
 import tech.illuin.pipeline.observer.descriptor.model.PipelineDescription;
+import tech.illuin.pipeline.observer.descriptor.model.StepDescription;
 import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.output.PipelineTag;
 import tech.illuin.pipeline.sink.builder.SinkDescriptor;
 import tech.illuin.pipeline.step.Step;
+import tech.illuin.pipeline.step.annotation.PipelineStepAnnotationTest.TestObject;
 import tech.illuin.pipeline.step.annotation.StepConfig;
 import tech.illuin.pipeline.step.builder.StepDescriptor;
 import tech.illuin.pipeline.step.result.Result;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static tech.illuin.pipeline.execution.phase.PipelinePhaseTest.createPipeline;
 import static tech.illuin.pipeline.metering.MeterRegistryKey.PIPELINE_RUN_SUCCESS_KEY;
-import static tech.illuin.pipeline.step.annotation.PipelineStepAnnotationTest.createPipeline_latest;
+import static tech.illuin.pipeline.step.annotation.PipelineStepAnnotationTest.*;
 import static tech.illuin.pipeline.step.execution.evaluator.ResultEvaluator.ALWAYS_CONTINUE;
 
 public class PipelineTest
@@ -130,6 +133,24 @@ public class PipelineTest
         Assertions.assertEquals("tech.illuin.pipeline.step.annotation.step.StepWithInputAndLatestOptional", description.steps().get(2).step());
         Assertions.assertEquals("tech.illuin.pipeline.step.annotation.step.StepWithInputAndLatestStream", description.steps().get(3).step());
         Assertions.assertEquals(new MyStepDescription("StepWithDescription", 12), description.steps().get(4).step());
+    }
+
+    @Test
+    public void test__shouldDescribeWhatAStepRunsOver()
+    {
+        String type = TestObject.class.getName();
+        String namedType = TestResult.class.getName();
+
+        Assertions.assertEquals(Arrays.asList(null, type), describeEach(createPipeline_each("each-describe")));
+        Assertions.assertEquals(List.of("@Latest " + type), describeEach(createPipeline_eachLatest("each-latest-describe")));
+        Assertions.assertEquals(Arrays.asList(null, null, "@Current(name = \"annotation-named\") " + namedType), describeEach(createPipeline_eachNamed("each-named-describe")));
+    }
+
+    private static List<String> describeEach(Pipeline<?> pipeline)
+    {
+        PipelineDescription description = Assertions.assertDoesNotThrow(pipeline::describe);
+        Assertions.assertDoesNotThrow(pipeline::close);
+        return description.steps().stream().map(StepDescription::each).toList();
     }
 
     @Test

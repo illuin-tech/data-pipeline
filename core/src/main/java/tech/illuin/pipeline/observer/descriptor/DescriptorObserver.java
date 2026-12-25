@@ -17,6 +17,7 @@ import tech.illuin.pipeline.observer.descriptor.describable.Description;
 import tech.illuin.pipeline.observer.descriptor.model.*;
 import tech.illuin.pipeline.sink.builder.SinkDescriptor;
 import tech.illuin.pipeline.step.builder.StepDescriptor;
+import tech.illuin.pipeline.step.result.ItemSelector;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -77,6 +78,7 @@ public class DescriptorObserver implements Observer
             .map(sd -> new StepTemplate(
                 sd.id(),
                 compileDescription(sd.step()),
+                sd.each().map(DescriptorObserver::describeEach).orElse(null),
                 sd.isPinned(),
                 compileDescription(sd.executionWrapper()),
                 compileDescription(sd.activationPredicate()),
@@ -105,6 +107,15 @@ public class DescriptorObserver implements Observer
         if (property instanceof Description description)
             return description;
         return new DefaultDescribable(property).describe();
+    }
+
+    /* Reads like the argument itself, with the type in full */
+    private static String describeEach(ItemSelector each)
+    {
+        String type = each.type().getName();
+        if (!each.name().isBlank())
+            return (each.latest() ? "@Latest" : "@Current") + "(name = \"" + each.name() + "\") " + type;
+        return each.latest() ? "@Latest " + type : type;
     }
 
     private static Number getValue(Meter meter)
@@ -198,6 +209,7 @@ public class DescriptorObserver implements Observer
             .map(st -> new StepDescription(
                 st.id(),
                 st.stepDesc(),
+                st.each(),
                 st.isPinned(),
                 st.executionWrapperDesc(),
                 st.activationPredicateDesc(),
@@ -232,6 +244,7 @@ public class DescriptorObserver implements Observer
     private record StepTemplate(
         String id,
         Object stepDesc,
+        String each,
         boolean isPinned,
         Object executionWrapperDesc,
         Object activationPredicateDesc,

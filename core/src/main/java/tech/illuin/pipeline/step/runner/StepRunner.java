@@ -28,13 +28,13 @@ import java.util.Optional;
  */
 public class StepRunner<T extends Indexable, I> implements Step<T, I>, Describable
 {
-    private final java.lang.Object target;
+    private final Object target;
     private Method method;
     private List<MethodArgumentMapper<T, I>> argumentMappers;
 
     private static final Logger logger = LoggerFactory.getLogger(StepRunner.class);
 
-    public StepRunner(java.lang.Object target)
+    public StepRunner(Object target)
     {
         if (target == null)
             throw new IllegalArgumentException("The target of a StepRunner cannot be null");
@@ -61,7 +61,7 @@ public class StepRunner<T extends Indexable, I> implements Step<T, I>, Describab
                 context.markerManager()
             );
             List<MissingArgument> missingArgs = new ArrayList<>();
-            java.lang.Object[] arguments = this.argumentMappers.stream()
+            Object[] arguments = this.argumentMappers.stream()
                 .map(mapper -> mapper.map(originalArguments))
                 .peek(arg -> {
                     if (arg instanceof MissingArgument missing)

@@ -10,7 +10,6 @@ import tech.illuin.pipeline.context.SimpleContext;
 import tech.illuin.pipeline.execution.error.PipelineErrorHandler;
 import tech.illuin.pipeline.input.author_resolver.AuthorResolver;
 import tech.illuin.pipeline.input.indexer.Indexable;
-import tech.illuin.pipeline.input.initializer.builder.InitializerDescriptor;
 import tech.illuin.pipeline.observer.Observer;
 import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.sink.Sink;
@@ -22,7 +21,6 @@ import tech.illuin.pipeline.step.execution.evaluator.ResultEvaluator;
 import tech.illuin.pipeline.step.execution.evaluator.StepStrategy;
 import tech.illuin.pipeline.step.result.Result;
 import tech.illuin.pipeline.step.variant.InputStep;
-import tech.illuin.pipeline.step.variant.PayloadStep;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -33,7 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class PipelineBuilderTest
 {
     private static final AuthorResolver<Object> authorResolver = (input, context) -> "anon";
-    private static final StepErrorHandler stepErrorHandler = (ex, in, p, res, ctx) -> new TestResult("stepError");
+    private static final StepErrorHandler stepErrorHandler = (ex, in, res, ctx) -> new TestResult("stepError");
     private static final SinkErrorHandler sinkErrorHandler = (exception, output, context) -> context.get("sinkError", AtomicInteger.class).ifPresent(AtomicInteger::incrementAndGet);
     private static final ResultEvaluator resultEvaluator = (res, obj, in, ctx) -> StepStrategy.CONTINUE;
     private static final InputStep<Object> step1 = (input, results, context) -> new TestResult("1");
@@ -78,43 +76,6 @@ public class PipelineBuilderTest
         Assertions.assertEquals("6", output.results().latest(TestResult.class).map(TestResult::name).orElse(null));
         Assertions.assertEquals(3, ctx.get("sink", AtomicInteger.class).map(AtomicInteger::get).orElse(0));
         Assertions.assertEquals(6, stepCounter.count());
-    }
-
-    @Test
-    public void test__payload()
-    {
-        var stepCounter = new StepCountObserver();
-        var builder = Assertions.assertDoesNotThrow(() -> Pipeline.of(
-                "test-payload",
-                (input, context, generator) -> new TestIndexable(generator.generate())
-            )
-            .setAuthorResolver(authorResolver)
-            .setDefaultStepErrorHandler(stepErrorHandler)
-            .setDefaultSinkErrorHandler(sinkErrorHandler)
-            .setDefaultEvaluator(resultEvaluator)
-            .registerStep(step1)
-            .registerSteps(List.of(
-                (payload, results, context) -> new TestResult("2"),
-                (PayloadStep) (payload, results, context) -> new TestResult("3")
-            ))
-            .registerSinks(List.of(sink, sink))
-            .insertSink(b -> b.sink(sink), 0)
-            .registerObserver(stepCounter)
-            .registerOnCloseHandler(closeHandler)
-        );
-
-        Context ctx = new SimpleContext().set("sink", new AtomicInteger(0));
-        Pipeline<Object> pipeline = Assertions.assertDoesNotThrow(builder::build);
-        Output output = Assertions.assertDoesNotThrow(() -> pipeline.run(null, ctx));
-        Assertions.assertDoesNotThrow(pipeline::close);
-
-        Assertions.assertEquals(builder.id(), output.tag().pipeline());
-        Assertions.assertEquals("anon", output.tag().author());
-        Assertions.assertEquals(3, output.results().stream().count());
-        Assertions.assertEquals("1", output.results().stream().findFirst().map(Result::name).orElse(null));
-        Assertions.assertEquals("3", output.results().latest(TestResult.class).map(TestResult::name).orElse(null));
-        Assertions.assertEquals(3, ctx.get("sink", AtomicInteger.class).map(AtomicInteger::get).orElse(0));
-        Assertions.assertEquals(3, stepCounter.count());
     }
 
     @Test
@@ -213,10 +174,6 @@ public class PipelineBuilderTest
         Assertions.assertEquals(1, ctx.get("sinkError", AtomicInteger.class).map(AtomicInteger::get).orElse(0));
     }
 
-    public record TestIndexable(
-        String uid
-    ) implements Indexable {}
-
     public record TestResult(
         String name
     ) implements Result {}
@@ -228,7 +185,6 @@ public class PipelineBuilderTest
         @Override
         public <I> void init(
             String id,
-            InitializerDescriptor<I> initializer,
             List<StepDescriptor<Indexable, I>> steps,
             List<SinkDescriptor> sinks,
             PipelineErrorHandler errorHandler,

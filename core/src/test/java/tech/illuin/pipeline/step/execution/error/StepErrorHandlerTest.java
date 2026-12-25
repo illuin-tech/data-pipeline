@@ -11,18 +11,18 @@ public class StepErrorHandlerTest
     public void testRethrowAllExcept()
     {
         StepErrorHandler handler = StepErrorHandler.rethrowAllExcept(
-            (exception, input, payload, results, context) -> new TestResult("abc", "def"),
+            (exception, input, results, context) -> new TestResult("abc", "def"),
             IllegalStateException.class,
             IllegalArgumentException.class
         );
 
-        Assertions.assertThrows(RuntimeException.class, () -> handler.handle(new RuntimeException(), null, null, null, null));
+        Assertions.assertThrows(RuntimeException.class, () -> handler.handle(new RuntimeException(), null, null, null));
 
-        Result illegalStateResult = Assertions.assertDoesNotThrow(() -> handler.handle(new IllegalStateException(), null, null, null, null));
+        Result illegalStateResult = Assertions.assertDoesNotThrow(() -> handler.handle(new IllegalStateException(), null, null, null));
         TestResult illegalStateA = Assertions.assertInstanceOf(TestResult.class, illegalStateResult);
         Assertions.assertEquals("abc", illegalStateA.name());
 
-        Result illegalArgResult = Assertions.assertDoesNotThrow(() -> handler.handle(new IllegalArgumentException(), null, null, null, null));
+        Result illegalArgResult = Assertions.assertDoesNotThrow(() -> handler.handle(new IllegalArgumentException(), null, null, null));
         TestResult illegalArgA = Assertions.assertInstanceOf(TestResult.class, illegalArgResult);
         Assertions.assertEquals("abc", illegalArgA.name());
     }

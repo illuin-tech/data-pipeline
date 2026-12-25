@@ -10,8 +10,8 @@ import tech.illuin.pipeline.output.PipelineTag;
 public class DefaultOutputFactory<I> implements OutputFactory<I>
 {
     @Override
-    public Output create(PipelineTag tag, I input, Object payload, Context context)
+    public Output create(PipelineTag tag, I input, Context context)
     {
-        return new Output(tag, payload, context);
+        return new Output(tag, context);
     }
 }

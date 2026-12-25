@@ -145,7 +145,7 @@ public class StepPhase<I> implements PipelinePhase<I>
 
             span.event("step:run");
             logger.trace("{}#{} running step {} over argument {}", tag.pipelineTag().pipeline(), tag.pipelineTag().uid(), name, indexed.uid());
-            Result result = step.execute(getSubject(indexed), io.input(), io.output().payload(), io.output().results().view(indexed), context);
+            Result result = step.execute(getSubject(indexed), io.input(), io.output().results().view(indexed), context);
 
             span.tag("result_type", result.getClass().getName());
             metrics.successCounter().increment();
@@ -157,7 +157,7 @@ public class StepPhase<I> implements PipelinePhase<I>
             logger.error("{}#{} step {} threw an {}: {}", tag.pipelineTag().pipeline(), tag.pipelineTag().uid(), name, e.getClass().getName(), e.getMessage());
             metrics.failureCounter().increment();
             metrics.errorCounter(e).increment();
-            return step.handleException(e, io.input(), io.output().payload(), io.output().results(), context);
+            return step.handleException(e, io.input(), io.output().results(), context);
         }
         finally {
             metrics.runTimer().record(System.nanoTime() - start, TimeUnit.NANOSECONDS);
@@ -171,7 +171,7 @@ public class StepPhase<I> implements PipelinePhase<I>
     {
         if (step.each().isPresent())
             return output.results().items(step.each().get()).stream();
-        return output.index().stream();
+        return Stream.of(output.tag());
     }
 
     /* Discarding an item takes what was produced from it along, discarding the run takes everything */

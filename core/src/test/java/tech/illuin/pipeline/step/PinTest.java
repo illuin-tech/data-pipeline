@@ -57,7 +57,7 @@ public class PinTest
            .registerStep(builder -> builder
                .step(new TestEachStep.OfA("2", b -> { throw new RuntimeException("Some error"); }))
                .withId("step-2")
-               .withErrorHandler((ex, in, payload, res, ctx) -> new TestResult("error", "ko"))
+               .withErrorHandler((ex, in, res, ctx) -> new TestResult("error", "ko"))
                .withEvaluation(evaluator)
            )
            .registerStep(builder -> builder

@@ -214,9 +214,9 @@ public class EachTest
         List<Indexable> objects = new ArrayList<>();
         Document document = new Document("a");
         Product product = new Product("b", 1);
-        StepWrapper<Indexable, Object> recorder = step -> (object, input, payload, results, context) -> {
+        StepWrapper<Indexable, Object> recorder = step -> (object, input, results, context) -> {
             objects.add(object);
-            return step.execute(object, input, payload, results, context);
+            return step.execute(object, input, results, context);
         };
 
         Output output = run("test-each-components", builder -> builder
@@ -247,7 +247,7 @@ public class EachTest
             .registerStep(nested.asStep())
             .registerStep(b -> b
                 .step((InputStep<Object>) (input, results, context) -> { throw new IllegalStateException("interrupted"); })
-                .withErrorHandler((exception, input, payload, results, context) -> new Product("b", 1))
+                .withErrorHandler((exception, input, results, context) -> new Product("b", 1))
             )
             .registerStep(new RenewStep())
         );
@@ -562,7 +562,7 @@ public class EachTest
         @StepConfig(id = "nested")
         public PipelineResult run(@Each @Latest Document document, ResultView results, PipelineTag tag, Context context) throws Exception
         {
-            Output enclosing = new Output(tag, null, context);
+            Output enclosing = new Output(tag, context);
             enclosing.results().register(results);
             return new PipelineResult(this.nested.run(null, new SimpleContext(enclosing)));
         }

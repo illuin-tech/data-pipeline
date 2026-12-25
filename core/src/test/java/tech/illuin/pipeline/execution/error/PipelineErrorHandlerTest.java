@@ -76,7 +76,6 @@ public class PipelineErrorHandlerTest
         return new DefaultOutputFactory<>().create(
             new PipelineTag(UUIDGenerator.INSTANCE.generate(), exception.getMessage(), AuthorResolver.ANONYMOUS),
             null,
-            null,
             new SimpleContext()
         );
     }

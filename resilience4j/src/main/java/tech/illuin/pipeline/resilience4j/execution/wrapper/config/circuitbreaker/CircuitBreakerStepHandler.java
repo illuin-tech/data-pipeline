@@ -13,9 +13,9 @@ public interface CircuitBreakerStepHandler extends StepHandler
     CircuitBreakerStepHandler NOOP = new CircuitBreakerStepHandler() {
 
         @Override
-        public <T extends Indexable, I> void onError(T object, I input, Object payload, ResultView view, Context context, Exception e) {}
+        public <T extends Indexable, I> void onError(T object, I input, ResultView view, Context context, Exception e) {}
 
         @Override
-        public <T extends Indexable, I> void onSuccess(T object, I input, Object payload, ResultView view, Context context) {}
+        public <T extends Indexable, I> void onSuccess(T object, I input, ResultView view, Context context) {}
     };
 }

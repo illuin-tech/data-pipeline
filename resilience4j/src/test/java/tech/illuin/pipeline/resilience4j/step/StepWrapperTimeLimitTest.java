@@ -79,6 +79,6 @@ public class StepWrapperTimeLimitTest
     public static void addTimeLimitedStepWithErrorHandler(StepBuilder<?, ?> builder)
     {
         addTimeLimitedStep(builder);
-        builder.withErrorHandler((exception, input, payload, results, context) -> new TestResult("timed-out", "ko"));
+        builder.withErrorHandler((exception, input, results, context) -> new TestResult("timed-out", "ko"));
     }
 }

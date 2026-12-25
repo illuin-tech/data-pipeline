@@ -11,7 +11,6 @@ import tech.illuin.pipeline.execution.error.PipelineErrorHandler;
 import tech.illuin.pipeline.execution.phase.PipelinePhaseTest.Counters;
 import tech.illuin.pipeline.generic.pipeline.TestResult;
 import tech.illuin.pipeline.input.indexer.Indexable;
-import tech.illuin.pipeline.input.initializer.builder.InitializerDescriptor;
 import tech.illuin.pipeline.observer.PipelineTest.StepWithDescription.MyStepDescription;
 import tech.illuin.pipeline.observer.descriptor.DescriptionNotAvailableException;
 import tech.illuin.pipeline.observer.descriptor.describable.Describable;
@@ -19,7 +18,6 @@ import tech.illuin.pipeline.observer.descriptor.describable.Description;
 import tech.illuin.pipeline.observer.descriptor.model.PipelineDescription;
 import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.output.PipelineTag;
-import tech.illuin.pipeline.sink.Sink;
 import tech.illuin.pipeline.sink.builder.SinkDescriptor;
 import tech.illuin.pipeline.step.Step;
 import tech.illuin.pipeline.step.annotation.StepConfig;
@@ -59,12 +57,6 @@ public class PipelineTest
             description.metrics().get(PIPELINE_RUN_SUCCESS_KEY.id()).values().get(counter.getId()).doubleValue()
         );
 
-        Assertions.assertEquals("anonymous-init", description.init().id());
-        String initializerDesc = Assertions.assertInstanceOf(String.class, description.init().initializer());
-        Assertions.assertTrue(initializerDesc.startsWith("tech.illuin.pipeline.builder.SimplePipelineBuilder$$Lambda"));
-        String initializerErrorHandlerDesc = Assertions.assertInstanceOf(String.class, description.init().errorHandler());
-        Assertions.assertTrue(initializerErrorHandlerDesc.startsWith("tech.illuin.pipeline.input.initializer.execution.error.InitializerErrorHandler$$Lambda"));
-
         Assertions.assertEquals(3, description.steps().size());
         String stepDesc = Assertions.assertInstanceOf(String.class, description.steps().get(0).step());
         Assertions.assertTrue(stepDesc.startsWith("tech.illuin.pipeline.execution.phase.PipelinePhaseTest$$Lambda"));
@@ -95,7 +87,6 @@ public class PipelineTest
     {
         Pipeline<String> pipeline = (input, ctx) -> new Output(
             new PipelineTag("abc", "def", "ghi"),
-            null,
             ctx
         );
 
@@ -151,7 +142,7 @@ public class PipelineTest
                     metricTags.put("bu", input);
                 }
             })
-            .registerStep((Step<Indexable, String>) (obj, input, payload, results, context) -> new TestResult("tag-res", "done"))
+            .registerStep((Step<Indexable, String>) (obj, input, results, context) -> new TestResult("tag-res", "done"))
             .registerSink((results, context) -> {})
             .addObservabilityComponent(meterRegistry)
             .build();
@@ -196,7 +187,7 @@ public class PipelineTest
             .setTagResolver((metricTags, input, context) -> {
                 metricTags.put("bu", String.valueOf(input));
             })
-            .registerStep((Step<Indexable, Integer>) (obj, input, payload, results, context) -> new TestResult("res", "ok"))
+            .registerStep((Step<Indexable, Integer>) (obj, input, results, context) -> new TestResult("res", "ok"))
             .addObservabilityComponent(meterRegistry)
             .build();
 
@@ -231,7 +222,6 @@ public class PipelineTest
         @Override
         public <I> void init(
             String id,
-            InitializerDescriptor<I> initializer,
             List<StepDescriptor<Indexable, I>> steps,
             List<SinkDescriptor> sinks,
             PipelineErrorHandler errorHandler,

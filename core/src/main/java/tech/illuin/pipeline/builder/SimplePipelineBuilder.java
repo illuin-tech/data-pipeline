@@ -9,11 +9,6 @@ import tech.illuin.pipeline.close.OnCloseHandler;
 import tech.illuin.pipeline.execution.error.PipelineErrorHandler;
 import tech.illuin.pipeline.input.author_resolver.AuthorResolver;
 import tech.illuin.pipeline.input.indexer.Indexable;
-import tech.illuin.pipeline.input.indexer.SingleAutoIndexer;
-import tech.illuin.pipeline.input.initializer.Initializer;
-import tech.illuin.pipeline.input.initializer.builder.InitializerAssembler;
-import tech.illuin.pipeline.input.initializer.builder.InitializerBuilder;
-import tech.illuin.pipeline.input.initializer.builder.InitializerDescriptor;
 import tech.illuin.pipeline.input.uid_generator.KSUIDGenerator;
 import tech.illuin.pipeline.input.uid_generator.UIDGenerator;
 import tech.illuin.pipeline.metering.manager.DefaultObservabilityManager;
@@ -39,7 +34,6 @@ import tech.illuin.pipeline.step.variant.InputStep;
 import tech.illuin.pipeline.step.variant.PipelineStep;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -89,9 +83,7 @@ public final class SimplePipelineBuilder<I>
         return new CompositePipeline<>(
             this.id(),
             this.uidGenerator(),
-            this.buildInitializer(),
             this.authorResolver(),
-            Collections.singletonList(new SingleAutoIndexer<>()),
             this.outputFactory(),
             this.buildSteps(),
             this.buildSinks(),
@@ -103,15 +95,6 @@ public final class SimplePipelineBuilder<I>
             this.tagResolver() == null ? (tags, in, ctx) -> new MetricTags() : this.tagResolver(),
             this.observers()
         );
-    }
-
-    private InitializerDescriptor<I> buildInitializer()
-    {
-        InitializerAssembler<I> initializerAssembler = builder -> builder.initializer(
-            (in, ctx, gen) -> Initializer.initializeFromParentOr(ctx, () -> new VoidPayload(gen.generate()))
-        );
-
-        return initializerAssembler.build(new InitializerBuilder<>());
     }
 
     private List<StepDescriptor<Indexable, I>> buildSteps()

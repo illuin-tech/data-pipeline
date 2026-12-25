@@ -8,9 +8,6 @@ import tech.illuin.pipeline.builder.SimplePipelineBuilder;
 import tech.illuin.pipeline.context.SimpleContext;
 import tech.illuin.pipeline.generic.pipeline.TestResult;
 import tech.illuin.pipeline.input.indexer.Indexable;
-import tech.illuin.pipeline.input.indexer.MultiIndexer;
-import tech.illuin.pipeline.input.indexer.SingleIndexer;
-import tech.illuin.pipeline.input.initializer.Initializer;
 import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.step.Step;
 import tech.illuin.pipeline.step.annotation.step.*;
@@ -78,94 +75,6 @@ public class PipelineStepAnnotationTest
         Assertions.assertDoesNotThrow(pipeline::close);
 
         Assertions.assertTrue(exception.getCause() instanceof StepWithExceptionException);
-    }
-
-    @Test
-    public void testPipeline__shouldCompile_object()
-    {
-        Pipeline<String> pipeline = Assertions.assertDoesNotThrow(() -> createPipeline_object("test-object"));
-
-        Output output = Assertions.assertDoesNotThrow(() -> pipeline.run("input"));
-        Assertions.assertDoesNotThrow(pipeline::close);
-
-        Assertions.assertEquals(
-            output.payload(TestPayload.class).object().uid(),
-            output.results().current(TestResult.class).map(TestResult::status).orElse(null)
-        );
-    }
-
-    @Test
-    public void testPipeline__shouldCompile_objectMulti_current()
-    {
-        Pipeline<String> pipeline = Assertions.assertDoesNotThrow(() -> createPipeline_objectMulti_current("test-object-multi-current"));
-
-        Output output = Assertions.assertDoesNotThrow(() -> pipeline.run("input"));
-        Assertions.assertDoesNotThrow(pipeline::close);
-
-        List<TestObject> objects = output.payload(TestPayloadMulti.class).objects();
-
-        TestObject object0 = objects.get(0);
-        List<TestResult> result0 = output.results(objects.get(0)).stream(TestResult.class).toList();
-        Assertions.assertEquals(object0.uid(), result0.get(0).status());
-        Assertions.assertEquals(object0.uid() + "->single(input)", result0.get(1).status());
-        Assertions.assertEquals(result0.get(1).status() + "->optional(input)", result0.get(2).status());
-        Assertions.assertEquals(
-            result0.get(0).status()
-            + "+" + result0.get(1).status()
-            + "+" + result0.get(2).status()
-            + "->stream(input)",
-            result0.get(3).status()
-        );
-
-        TestObject object1 = objects.get(1);
-        List<TestResult> result1 = output.results(objects.get(1)).stream(TestResult.class).toList();
-        Assertions.assertEquals(object1.uid(), result1.get(0).status());
-        Assertions.assertEquals(object1.uid() + "->single(input)", result1.get(1).status());
-        Assertions.assertEquals(result1.get(1).status() + "->optional(input)", result1.get(2).status());
-        Assertions.assertEquals(
-            result1.get(0).status()
-                + "+" + result1.get(1).status()
-                + "+" + result1.get(2).status()
-                + "->stream(input)",
-            result1.get(3).status()
-        );
-    }
-
-    @Test
-    public void testPipeline__shouldCompile_objectMulti_latest()
-    {
-        Pipeline<String> pipeline = Assertions.assertDoesNotThrow(() -> createPipeline_objectMulti_latest("test-object-multi-latest"));
-
-        Output output = Assertions.assertDoesNotThrow(() -> pipeline.run("input"));
-        Assertions.assertDoesNotThrow(pipeline::close);
-
-        List<TestObject> objects = output.payload(TestPayloadMulti.class).objects();
-
-        TestObject object0 = objects.get(0);
-        List<TestResult> result0 = output.results(objects.get(0)).stream(TestResult.class).toList();
-        Assertions.assertEquals(object0.uid(), result0.get(0).status());
-        Assertions.assertEquals(object0.uid() + "->single(input)", result0.get(1).status());
-        Assertions.assertEquals(result0.get(1).status() + "->optional(input)", result0.get(2).status());
-        Assertions.assertEquals(
-            result0.get(0).status()
-                + "+" + result0.get(1).status()
-                + "+" + result0.get(2).status()
-                + "->stream(input)",
-            result0.get(3).status()
-        );
-
-        TestObject object1 = objects.get(1);
-        List<TestResult> result1 = output.results(objects.get(1)).stream(TestResult.class).toList();
-        Assertions.assertEquals(object1.uid(), result1.get(0).status());
-        Assertions.assertEquals(object1.uid() + "->single(input)", result1.get(1).status());
-        Assertions.assertEquals(result1.get(1).status() + "->optional(input)", result1.get(2).status());
-        Assertions.assertEquals(
-            result1.get(0).status()
-                + "+" + result1.get(1).status()
-                + "+" + result1.get(2).status()
-                + "->stream(input)",
-            result1.get(3).status()
-        );
     }
 
     @Test
@@ -253,20 +162,6 @@ public class PipelineStepAnnotationTest
     }
 
     @Test
-    public void testPipeline__shouldCompile_payload()
-    {
-        Pipeline<String> pipeline = Assertions.assertDoesNotThrow(() -> createPipeline_payload("test-payload"));
-
-        Output output = Assertions.assertDoesNotThrow(() -> pipeline.run("input"));
-        Assertions.assertDoesNotThrow(pipeline::close);
-
-        Assertions.assertEquals(
-            output.payload(TestPayload.class).object().uid(),
-            output.results().current(TestResult.class).map(TestResult::status).orElse(null)
-        );
-    }
-
-    @Test
     public void testPipeline__shouldCompile_current()
     {
         Pipeline<Object> pipeline = Assertions.assertDoesNotThrow(() -> createPipeline_current("test-current"));
@@ -279,7 +174,6 @@ public class PipelineStepAnnotationTest
             output.results().current(TestResult.class).map(TestResult::status).orElse(null)
         );
     }
-
 
     @Test
     public void testPipeline__shouldCompile_currentMissing()
@@ -572,42 +466,6 @@ public class PipelineStepAnnotationTest
             .build();
     }
 
-    public static Pipeline<String> createPipeline_object(String name)
-    {
-        return Pipeline.of(name, (Initializer<String>) (input, context, generator) -> new TestPayload(new TestObject(generator.generate())))
-            .registerIndexer((SingleIndexer<TestPayload>) TestPayload::object)
-            .registerStep(new StepWithObject())
-            .build();
-    }
-
-    public static Pipeline<String> createPipeline_objectMulti_current(String name)
-    {
-        return Pipeline.of(name, (Initializer<String>) (input, context, generator) -> new TestPayloadMulti(List.of(
-                new TestObject(generator.generate()),
-                new TestObject(generator.generate())
-            )))
-            .registerIndexer((MultiIndexer<TestPayloadMulti>) TestPayloadMulti::objects)
-            .registerStep(new StepWithObject())
-            .registerStep(new StepWithInputAndCurrent.Self<>())
-            .registerStep(new StepWithInputAndCurrentOptional.Self<>())
-            .registerStep(new StepWithInputAndCurrentStream.Self<>())
-            .build();
-    }
-
-    public static Pipeline<String> createPipeline_objectMulti_latest(String name)
-    {
-        return Pipeline.of(name, (Initializer<String>) (input, context, generator) -> new TestPayloadMulti(List.of(
-                new TestObject(generator.generate()),
-                new TestObject(generator.generate())
-            )))
-            .registerIndexer((MultiIndexer<TestPayloadMulti>) TestPayloadMulti::objects)
-            .registerStep(new StepWithObject())
-            .registerStep(new StepWithInputAndLatest.Self<>())
-            .registerStep(new StepWithInputAndLatestOptional.Self<>())
-            .registerStep(new StepWithInputAndLatestStream.Self<>())
-            .build();
-    }
-
     public static Pipeline<Object> createPipeline_each(String name)
     {
         return Pipeline.of(name)
@@ -651,14 +509,6 @@ public class PipelineStepAnnotationTest
             .registerStep(new StepWithInput<>())
             .registerStep(new StepWithInput<>("annotation-named"))
             .registerStep(new StepWithEach.Named())
-            .build();
-    }
-
-    public static Pipeline<String> createPipeline_payload(String name)
-    {
-        return Pipeline.of(name, (Initializer<String>) (input, context, generator) -> new TestPayload(new TestObject(generator.generate())))
-            .registerIndexer((SingleIndexer<TestPayload>) TestPayload::object)
-            .registerStep(new StepWithPayload())
             .build();
     }
 
@@ -757,7 +607,6 @@ public class PipelineStepAnnotationTest
             .build();
     }
 
-
     public static Pipeline<Object> createPipeline_resultView(String name)
     {
         return Pipeline.of(name)
@@ -816,14 +665,6 @@ public class PipelineStepAnnotationTest
             .registerStep(new StepReturnsOptionalResult())
             .build();
     }
-
-    public record TestPayload(
-        TestObject object
-    ) {}
-
-    public record TestPayloadMulti(
-        List<TestObject> objects
-    ) {}
 
     public record TestObject(
         String uid

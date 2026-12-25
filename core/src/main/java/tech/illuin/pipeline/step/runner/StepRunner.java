@@ -42,7 +42,7 @@ public class StepRunner<T extends Indexable, I> implements Step<T, I>, Describab
     }
 
     @Override
-    public Result execute(T object, I input, Object payload, ResultView results, LocalContext context) throws Exception
+    public Result execute(T object, I input, ResultView results, LocalContext context) throws Exception
     {
         logger.trace("{}#{} launching step over target {}#{}", context.pipelineTag().pipeline(), context.pipelineTag().uid(), this.target.getClass().getName(), Reflection.getMethodSignature(this.method));
 
@@ -50,7 +50,6 @@ public class StepRunner<T extends Indexable, I> implements Step<T, I>, Describab
             MethodArguments<T, I> originalArguments = new MethodArguments<>(
                 object,
                 input,
-                payload,
                 null,
                 results,
                 results,

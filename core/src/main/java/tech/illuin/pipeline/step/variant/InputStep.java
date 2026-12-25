@@ -15,7 +15,7 @@ public interface InputStep<I> extends Step<Indexable, I>
 {
     Result execute(I input, ResultView results, Context context) throws Exception;
 
-    default Result execute(Indexable object, I input, Object payload, ResultView results, LocalContext context) throws Exception
+    default Result execute(Indexable object, I input, ResultView results, LocalContext context) throws Exception
     {
         return this.execute(input, results, context);
     }

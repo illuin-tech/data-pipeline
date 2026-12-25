@@ -16,7 +16,6 @@ import tech.illuin.pipeline.step.result.Results;
 public record MethodArguments<T, I>(
     T object,
     I input,
-    Object payload,
     Output output,
     ResultView resultView,
     Results results,

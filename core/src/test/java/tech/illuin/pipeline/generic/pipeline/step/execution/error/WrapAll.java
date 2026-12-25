@@ -12,7 +12,7 @@ import tech.illuin.pipeline.step.result.Results;
 public class WrapAll implements StepErrorHandler
 {
     @Override
-    public Result handle(Exception exception, Object input, Object payload, Results results, LocalContext context)
+    public Result handle(Exception exception, Object input, Results results, LocalContext context)
     {
         return new TestResult("error", "ko");
     }

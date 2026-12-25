@@ -33,25 +33,25 @@ public class CircuitBreakerStep<T extends Indexable, I> implements Step<T, I>
 
     @Override
     @SuppressWarnings("IllegalCatch")
-    public Result execute(T object, I input, Object payload, ResultView view, LocalContext context) throws Exception
+    public Result execute(T object, I input, ResultView view, LocalContext context) throws Exception
     {
         try {
             Map<String, String> mdc = MDC.getCopyOfContextMap();
             Result result = this.circuitBreaker.executeCallable(() -> {
                 MDC.setContextMap(mdc);
-                return this.step.execute(object, input, payload, view, context);
+                return this.step.execute(object, input, view, context);
             });
 
-            this.onSuccess(object, input, payload, view, context);
+            this.onSuccess(object, input, view, context);
             return result;
         }
         catch (Exception e) {
-            this.onError(object, input, payload, view, context, e);
+            this.onError(object, input, view, context, e);
             throw e;
         }
     }
 
-    private void onSuccess(T object, I input, Object payload, ResultView view, LocalContext context)
+    private void onSuccess(T object, I input, ResultView view, LocalContext context)
     {
         logger.trace(
             "{}#{} circuit-breaker wrapper {} succeeded",
@@ -59,10 +59,10 @@ public class CircuitBreakerStep<T extends Indexable, I> implements Step<T, I>
             context.pipelineTag().uid(),
             context.componentTag().id()
         );
-        this.handler.onSuccess(object, input, payload, view, context);
+        this.handler.onSuccess(object, input, view, context);
     }
 
-    private void onError(T object, I input, Object payload, ResultView view, LocalContext context, Exception ex)
+    private void onError(T object, I input, ResultView view, LocalContext context, Exception ex)
     {
         logger.debug(
             "{}#{} circuit-breaker wrapper {} threw an {}: {}",
@@ -72,7 +72,7 @@ public class CircuitBreakerStep<T extends Indexable, I> implements Step<T, I>
             ex.getClass().getName(),
             ex.getMessage()
         );
-        this.handler.onError(object, input, payload, view, context, ex);
+        this.handler.onError(object, input, view, context, ex);
     }
 
     @Override

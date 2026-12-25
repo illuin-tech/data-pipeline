@@ -17,12 +17,6 @@ public enum MeterRegistryKey
     PIPELINE_RUN_SUCCESS_KEY("pipeline.run.success"),
     PIPELINE_RUN_FAILURE_KEY("pipeline.run.failure"),
     PIPELINE_RUN_ERROR_TOTAL_KEY("pipeline.run.error.total"),
-    /* Initialization Metrics */
-    PIPELINE_INITIALIZATION_RUN_KEY("pipeline.initialization.run"),
-    PIPELINE_INITIALIZATION_RUN_TOTAL_KEY("pipeline.initialization.run.total"),
-    PIPELINE_INITIALIZATION_RUN_SUCCESS_KEY("pipeline.initialization.run.success"),
-    PIPELINE_INITIALIZATION_RUN_FAILURE_KEY("pipeline.initialization.run.failure"),
-    PIPELINE_INITIALIZATION_ERROR_TOTAL_KEY("pipeline.initialization.error.total"),
     /* Step Metrics */
     PIPELINE_STEP_RUN_KEY("pipeline.step.run"),
     PIPELINE_STEP_RUN_TOTAL_KEY("pipeline.step.run.total"),

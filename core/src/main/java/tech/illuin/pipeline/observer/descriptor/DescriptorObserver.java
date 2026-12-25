@@ -9,7 +9,6 @@ import io.micrometer.core.instrument.Timer;
 import tech.illuin.pipeline.close.OnCloseHandler;
 import tech.illuin.pipeline.execution.error.PipelineErrorHandler;
 import tech.illuin.pipeline.input.indexer.Indexable;
-import tech.illuin.pipeline.input.initializer.builder.InitializerDescriptor;
 import tech.illuin.pipeline.metering.MeterRegistryKey;
 import tech.illuin.pipeline.observer.Observer;
 import tech.illuin.pipeline.observer.descriptor.describable.DefaultDescribable;
@@ -34,14 +33,6 @@ public class DescriptorObserver implements Observer
         PIPELINE_RUN_ERROR_TOTAL_KEY
     );
 
-    private static final List<MeterRegistryKey> INITIALIZATION_KEYS = List.of(
-        PIPELINE_INITIALIZATION_RUN_KEY,
-        PIPELINE_INITIALIZATION_RUN_TOTAL_KEY,
-        PIPELINE_INITIALIZATION_RUN_SUCCESS_KEY,
-        PIPELINE_INITIALIZATION_RUN_FAILURE_KEY,
-        PIPELINE_INITIALIZATION_ERROR_TOTAL_KEY
-    );
-
     private static final List<MeterRegistryKey> STEP_KEYS = List.of(
         PIPELINE_STEP_RUN_KEY,
         PIPELINE_STEP_RUN_TOTAL_KEY,
@@ -61,14 +52,12 @@ public class DescriptorObserver implements Observer
 
     private static final Set<String> ALL_KEYS = java.util.stream.Stream.of(
         PIPELINE_KEYS,
-        INITIALIZATION_KEYS,
         STEP_KEYS,
         SINK_KEYS
     ).flatMap(Collection::stream).map(MeterRegistryKey::id).collect(Collectors.toUnmodifiableSet());
 
     private String id;
     private MeterRegistry meterRegistry;
-    private InitializerTemplate initTemplate;
     private List<StepTemplate> stepTemplates;
     private List<SinkTemplate> sinkTemplates;
     private boolean initialized = false;
@@ -76,7 +65,6 @@ public class DescriptorObserver implements Observer
     @Override
     public <I> void init(
         String id,
-        InitializerDescriptor<I> initializer,
         List<StepDescriptor<Indexable, I>> steps,
         List<SinkDescriptor> sinks,
         PipelineErrorHandler errorHandler,
@@ -85,12 +73,6 @@ public class DescriptorObserver implements Observer
     ) {
         this.id = id;
         this.meterRegistry = meterRegistry;
-        this.initTemplate = new InitializerTemplate(
-            initializer.id(),
-            compileDescription(initializer.initializer()),
-            compileDescription(initializer.errorHandler())
-        );
-
         this.stepTemplates = steps.stream()
             .map(sd -> new StepTemplate(
                 sd.id(),
@@ -162,7 +144,6 @@ public class DescriptorObserver implements Observer
             throw new IllegalStateException("The observer has not been initialized");
 
         Map<String, Map<Id, Number>> pipelineMetricValues = initMetricMap(PIPELINE_KEYS);
-        Map<String, Map<Id, Number>> initMetricValues = initMetricMap(INITIALIZATION_KEYS);
 
         Map<String, Map<String, Map<Id, Number>>> stepMetricValues = new HashMap<>();
         for (StepTemplate st : this.stepTemplates)
@@ -208,29 +189,10 @@ public class DescriptorObserver implements Observer
                 continue;
             }
 
-            String initTag = meterId.getTag("initializer");
-            if (initTag != null)
-            {
-                if (this.initTemplate.id().equals(initTag))
-                {
-                    Map<Id, Number> values = initMetricValues.get(metricName);
-                    if (values != null)
-                        values.put(meterId, getValue(meter));
-                }
-                continue;
-            }
-
             Map<Id, Number> values = pipelineMetricValues.get(metricName);
             if (values != null)
                 values.put(meterId, getValue(meter));
         }
-
-        InitializerDescription initDesc = new InitializerDescription(
-            this.initTemplate.id(),
-            this.initTemplate.initializerDesc(),
-            this.initTemplate.errorHandlerDesc(),
-            toMetrics(initMetricValues)
-        );
 
         List<StepDescription> stepDescs = this.stepTemplates.stream()
             .map(st -> new StepDescription(
@@ -258,7 +220,6 @@ public class DescriptorObserver implements Observer
 
         return new PipelineDescription(
             this.id,
-            initDesc,
             stepDescs,
             sinkDescs,
             toMetrics(pipelineMetricValues)
@@ -267,12 +228,6 @@ public class DescriptorObserver implements Observer
 
     @Override
     public void close() {}
-
-    private record InitializerTemplate(
-        String id,
-        Object initializerDesc,
-        Object errorHandlerDesc
-    ) {}
 
     private record StepTemplate(
         String id,

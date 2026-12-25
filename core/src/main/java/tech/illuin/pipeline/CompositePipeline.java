@@ -10,13 +10,10 @@ import tech.illuin.pipeline.execution.error.PipelineErrorHandler;
 import tech.illuin.pipeline.execution.phase.IO;
 import tech.illuin.pipeline.execution.phase.PipelinePhase;
 import tech.illuin.pipeline.execution.phase.PipelineStrategy;
-import tech.illuin.pipeline.execution.phase.impl.InitializerPhase;
 import tech.illuin.pipeline.execution.phase.impl.SinkPhase;
 import tech.illuin.pipeline.execution.phase.impl.StepPhase;
 import tech.illuin.pipeline.input.author_resolver.AuthorResolver;
 import tech.illuin.pipeline.input.indexer.Indexable;
-import tech.illuin.pipeline.input.indexer.Indexer;
-import tech.illuin.pipeline.input.initializer.builder.InitializerDescriptor;
 import tech.illuin.pipeline.input.uid_generator.UIDGenerator;
 import tech.illuin.pipeline.metering.PipelineMarkerManager;
 import tech.illuin.pipeline.metering.PipelineMetrics;
@@ -41,8 +38,6 @@ import java.util.stream.Stream;
 /**
  * <p>The CompositePipeline works by separating its run implementation into predefined categories of components:</p>
  * <ul>
- *     <li>1 {@link tech.illuin.pipeline.input.initializer.Initializer} responsible for creating the pipeline payload, which is reference in the {@link tech.illuin.pipeline.output.Output} and made available to steps and sinks</li>
- *     <li>1 to n {@link tech.illuin.pipeline.input.indexer.Indexer} responsible for identifying parts (or all) of the payload that will be subjected to steps</li>
  *     <li>0 to n {@link tech.illuin.pipeline.step.Step} performing transformative operations, ideally without external side effects, their output is indexed in the {@link tech.illuin.pipeline.step.result.ResultContainer}</li>
  *     <li>0 to n {@link tech.illuin.pipeline.sink.Sink} performing terminal operations, expected to be external side effects, they can be executed in a synchronous or asynchronous fashion</li>
  *     <li>0 to 1 {@link tech.illuin.pipeline.execution.error.PipelineErrorHandler} responsible for handling and possibly recovering from exceptions occurring during the pipeline's execution</li>
@@ -63,6 +58,7 @@ public final class CompositePipeline<I> implements Pipeline<I>
     private final List<OnCloseHandler> onCloseHandlers;
     private final ObservabilityManager observabilityManager;
     private final TagResolver<I> tagResolver;
+    private final OutputFactory<I> outputFactory;
     private final DescriptorObserver descriptorObserver;
     private final List<Observer> observers;
 
@@ -72,9 +68,7 @@ public final class CompositePipeline<I> implements Pipeline<I>
     public CompositePipeline(
         String id,
         UIDGenerator uidGenerator,
-        InitializerDescriptor<I> initializer,
         AuthorResolver<I> authorResolver,
-        List<Indexer<?>> indexers,
         OutputFactory<I> outputFactory,
         List<StepDescriptor<Indexable, I>> steps,
         List<SinkDescriptor> sinks,
@@ -93,16 +87,16 @@ public final class CompositePipeline<I> implements Pipeline<I>
         this.onCloseHandlers = onCloseHandlers;
         this.observabilityManager = observabilityManager;
         this.tagResolver = tagResolver;
+        this.outputFactory = outputFactory;
         this.descriptorObserver = new DescriptorObserver();
         this.observers = Stream.concat(
             Stream.of(this.descriptorObserver),
             observers.stream()
         ).toList();
         this.observers.forEach(s -> s.init(
-            id, initializer, steps, sinks, errorHandler, onCloseHandlers, observabilityManager.meterRegistry()
+            id, steps, sinks, errorHandler, onCloseHandlers, observabilityManager.meterRegistry()
         ));
         this.phases = List.of(
-            new InitializerPhase<>(initializer, tagResolver, indexers, outputFactory, uidGenerator, observabilityManager),
             new StepPhase<>(steps, uidGenerator, observabilityManager),
             new SinkPhase<>(id, sinks, sinkExecutorProvider, closeTimeout, uidGenerator, observabilityManager)
         );
@@ -135,6 +129,11 @@ public final class CompositePipeline<I> implements Pipeline<I>
             metricTags.asMarker().forEach(span::tag);
 
             logger.debug("{}: launching pipeline over input of type {}", this.id(), input != null ? input.getClass().getName() : "null");
+
+            if (context == null)
+                throw new IllegalArgumentException("Runtime context cannot be null");
+
+            io.setOutput(this.outputFactory.create(tag, input, context));
 
             /* We will go iteratively through each phase, if one requires a pipeline exit we will skip remaining phases */
             for (PipelinePhase<I> phase : this.phases)

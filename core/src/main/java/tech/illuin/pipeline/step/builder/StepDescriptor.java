@@ -51,9 +51,9 @@ public final class StepDescriptor<T extends Indexable, I>
         this.errorHandler = errorHandler;
     }
 
-    public Result execute(T data, I input, Object payload, ResultView results, LocalContext ctx) throws Exception
+    public Result execute(T data, I input, ResultView results, LocalContext ctx) throws Exception
     {
-        return this.executionWrapper.wrap(this.step).execute(data, input, payload, results, ctx);
+        return this.executionWrapper.wrap(this.step).execute(data, input, results, ctx);
     }
 
     public boolean canExecute(Indexable indexable, Context ctx)
@@ -66,9 +66,9 @@ public final class StepDescriptor<T extends Indexable, I>
         return this.resultEvaluator.evaluate(result, object, input, ctx);
     }
 
-    public Result handleException(Exception ex, I input, Object payload, Results results, LocalContext ctx) throws Exception
+    public Result handleException(Exception ex, I input, Results results, LocalContext ctx) throws Exception
     {
-        return this.errorHandler.handle(ex, input, payload, results, ctx);
+        return this.errorHandler.handle(ex, input, results, ctx);
     }
 
     public String id()

@@ -31,13 +31,12 @@ public final class PipelineStep<I> implements Step<Indexable, I>
     }
 
     @Override
-    public Result execute(Indexable object, I input, Object payload, ResultView results, LocalContext context) throws Exception
+    public Result execute(Indexable object, I input, ResultView results, LocalContext context) throws Exception
     {
         try {
             /* TODO: Bad design -> this should be challenged ASAP */
             Output prev = new Output(
                 context.pipelineTag(),
-                payload,
                 context
             );
             prev.results().register(results);

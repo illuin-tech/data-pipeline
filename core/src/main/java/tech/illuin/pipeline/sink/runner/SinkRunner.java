@@ -46,7 +46,6 @@ public class SinkRunner implements Sink, Describable
             MethodArguments<Object, Object> originalArguments = new MethodArguments<>(
                 null,
                 context.input(),
-                output.payload(),
                 output,
                 null,
                 output.results(),

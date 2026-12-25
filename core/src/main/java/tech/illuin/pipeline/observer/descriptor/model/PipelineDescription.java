@@ -5,7 +5,6 @@ import java.util.Map;
 
 public record PipelineDescription(
     String id,
-    InitializerDescription init,
     List<StepDescription> steps,
     List<SinkDescription> sinks,
     Map<String, Metric> metrics

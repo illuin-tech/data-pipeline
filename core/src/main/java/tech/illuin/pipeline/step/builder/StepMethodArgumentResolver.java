@@ -25,8 +25,6 @@ public class StepMethodArgumentResolver<T, I, P> implements MethodArgumentResolv
     {
         this.factories = List.of(
             new InputMapperFactory<>(),
-            new ObjectMapperFactory<>(),
-            new PayloadMapperFactory<>(),
             new EachMapperFactory<>(),
             new CurrentMapperFactory<>(),
             new LatestMapperFactory<>(),

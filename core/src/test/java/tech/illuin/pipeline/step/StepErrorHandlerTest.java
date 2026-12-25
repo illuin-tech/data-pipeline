@@ -87,7 +87,7 @@ public class StepErrorHandlerTest
            .registerStep(new TestEachStep.OfB("2", "ok"))
            .registerStep(builder -> builder
                .step(new TestEachStep.OfA("3", b -> { throw new RuntimeException("Some error"); }))
-               .withErrorHandler((ex, in, payload, res, ctx) -> new TestResult("error", "ko"))
+               .withErrorHandler((ex, in, res, ctx) -> new TestResult("error", "ko"))
                .withEvaluation(ResultEvaluator.ALWAYS_ABORT)
            )
            .registerStep(new TestStep<>("4", "ok"))
@@ -97,11 +97,11 @@ public class StepErrorHandlerTest
 
     public static Pipeline<Void> createErrorHandledPipelineWithTwoErrorHandlers(AtomicInteger counter)
     {
-        StepErrorHandler firstErrorHandler = (ex, in, payload, res, ctx) -> {
+        StepErrorHandler firstErrorHandler = (ex, in, res, ctx) -> {
             counter.incrementAndGet();
             throw new Exception("Some error again");
         };
-        StepErrorHandler secondErrorhandler = (ex, in, payload, res, ctx) -> new TestResult("error", "ko");
+        StepErrorHandler secondErrorhandler = (ex, in, res, ctx) -> new TestResult("error", "ko");
 
         return Pipeline.<Void>of("test-composite-error-handled")
             .registerStep(new TestLoader("b1", "b2"))

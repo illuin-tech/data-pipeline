@@ -5,7 +5,6 @@ package tech.illuin.pipeline.output;
  */
 public enum ComponentFamily
 {
-    INITIALIZER,
     STEP,
     SINK,
 }

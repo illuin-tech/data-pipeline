@@ -15,9 +15,7 @@ import tech.illuin.pipeline.step.execution.wrapper.StepWrapper;
 import tech.illuin.pipeline.step.result.ItemSelector;
 import tech.illuin.pipeline.step.result.Result;
 import tech.illuin.pipeline.step.runner.StepRunner;
-import tech.illuin.pipeline.step.variant.IndexableStep;
 import tech.illuin.pipeline.step.variant.InputStep;
-import tech.illuin.pipeline.step.variant.PayloadStep;
 import tech.illuin.pipeline.step.variant.PipelineStep;
 
 import java.lang.reflect.InvocationTargetException;
@@ -54,13 +52,8 @@ public class StepBuilder<T extends Indexable, I> extends ComponentBuilder<T, I, 
                 this.id = annotation.id();
             if (this.pinned == null)
                 this.pinned = annotation.pinned();
-            if (this.executionCondition == null && annotation.condition() != null)
-            {
-                if (annotation.condition() != StepCondition.class)
-                    this.executionCondition = annotation.condition().getConstructor().newInstance();
-                else if (annotation.conditionOnClass() != Indexable.class)
-                    this.executionCondition = (idx, ctx) -> annotation.conditionOnClass().isInstance(idx);
-            }
+            if (this.executionCondition == null && annotation.condition() != null && annotation.condition() != StepCondition.class)
+                this.executionCondition = annotation.condition().getConstructor().newInstance();
             if (this.resultEvaluator == null && annotation.evaluator() != null && annotation.evaluator() != ResultEvaluator.class)
                 this.resultEvaluator = annotation.evaluator().getConstructor().newInstance();
             if (this.errorHandler == null && annotation.errorHandler() != null && annotation.errorHandler() != StepErrorHandler.class)
@@ -96,21 +89,7 @@ public class StepBuilder<T extends Indexable, I> extends ComponentBuilder<T, I, 
     }
 
     @SuppressWarnings("unchecked")
-    public StepBuilder<T, I> step(IndexableStep<? extends T> step)
-    {
-        this.step = (Step<T, I>) step;
-        return this;
-    }
-
-    @SuppressWarnings("unchecked")
     public StepBuilder<T, I> step(InputStep<I> step)
-    {
-        this.step = (Step<T, I>) step;
-        return this;
-    }
-
-    @SuppressWarnings("unchecked")
-    public StepBuilder<T, I> step(PayloadStep step)
     {
         this.step = (Step<T, I>) step;
         return this;
@@ -135,12 +114,6 @@ public class StepBuilder<T extends Indexable, I> extends ComponentBuilder<T, I, 
     public StepBuilder<T, I> withWrapper(StepWrapper<T, I> wrapper)
     {
         this.executionWrapper = wrapper;
-        return this;
-    }
-
-    public StepBuilder<T, I> withCondition(Class<? extends Indexable> typeCondition)
-    {
-        this.executionCondition = (idx, ctx) -> typeCondition.isInstance(idx);
         return this;
     }
 

@@ -44,16 +44,6 @@ public class StepWithInputAndLatest<T>
         }
     }
 
-    public static class Self<T>
-    {
-        @StepConfig(id = "step-with_input+latest")
-        public Result execute(@Input T data, @Latest(self = true) TestResult result)
-        {
-            logger.info("input: {} latest: {}", data, result.status());
-            return new TestResult("annotation-test", result.status() + "->single(" + data + ")");
-        }
-    }
-
     public static class ForEach<T>
     {
         @StepConfig(id = "step-with_input+latest")

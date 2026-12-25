@@ -18,14 +18,13 @@ class SinkMethodArgumentResolver<T, I, P> implements MethodArgumentResolver<T, I
     private final List<MethodArgumentMapperFactory<T, I>> factories;
 
     private static final Set<Class<?>> LEGAL_ANNOTATIONS = Set.of(
-        Input.class, Payload.class, Current.class, Latest.class, Context.class
+        Input.class, Current.class, Latest.class, Context.class
     );
 
     SinkMethodArgumentResolver()
     {
         this.factories = List.of(
             new InputMapperFactory<>(),
-            new PayloadMapperFactory<>(),
             new OutputMapperFactory<>(),
             new CurrentMapperFactory<>(),
             new LatestMapperFactory<>(),

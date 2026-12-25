@@ -3,7 +3,6 @@ package tech.illuin.pipeline.step;
 import tech.illuin.pipeline.commons.Reflection;
 import tech.illuin.pipeline.context.LocalContext;
 import tech.illuin.pipeline.input.indexer.Indexable;
-import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.step.result.Result;
 import tech.illuin.pipeline.step.result.ResultView;
 import tech.illuin.pipeline.step.runner.StepRunner;
@@ -13,12 +12,7 @@ import tech.illuin.pipeline.step.runner.StepRunner;
  */
 public interface Step<T extends Indexable, I>
 {
-    Result execute(T object, I input, Object payload, ResultView results, LocalContext context) throws Exception;
-
-    default Result execute(T object, I input, Output output, LocalContext context) throws Exception
-    {
-        return this.execute(object, input, output.payload(Object.class), output.results().view(object), context);
-    }
+    Result execute(T object, I input, ResultView results, LocalContext context) throws Exception;
 
     default String defaultId()
     {

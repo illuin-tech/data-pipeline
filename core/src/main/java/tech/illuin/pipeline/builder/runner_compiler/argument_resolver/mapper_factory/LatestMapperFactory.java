@@ -62,9 +62,9 @@ public class LatestMapperFactory<T, I> implements MethodArgumentMapperFactory<T,
         {
             /* If a name was specified, we rely on it for filtering */
             if (filterByName)
-                return args -> getResults(args, latest).stream().filter(r -> latest.name().equals(r.name()));
+                return args -> getResults(args, latest).latest().filter(r -> latest.name().equals(r.name()));
             /* Otherwise, we filter by argument type */
-            return args -> getResults(args, latest).stream().filter(r -> streamArg.get().isInstance(r));
+            return args -> getResults(args, latest).latest().filter(r -> streamArg.get().isInstance(r));
         }
 
         throw new IllegalStateException("@Latest can only be assigned to a Result subtype or an Optional or Stream of a Result subtype");

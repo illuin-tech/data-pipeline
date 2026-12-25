@@ -91,7 +91,7 @@ public class StepPhase<I> implements PipelinePhase<I>
                     if (strategy.hasBehaviour(REGISTER_RESULT))
                     {
                         if (result instanceof PipelineResult pResult)
-                            pResult.output().results().descriptors().current().forEach(rd -> io.output().results().register(indexed.uid(), rd));
+                            io.output().results().register(indexed, pResult.output().results());
                         else if (result instanceof MultiResult mResult)
                             mResult.results().forEach(r -> {
                                 io.output().results().register(

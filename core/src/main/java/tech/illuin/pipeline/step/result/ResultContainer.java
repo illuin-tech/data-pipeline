@@ -48,6 +48,17 @@ public class ResultContainer implements Results
         scoped.descriptors().stream().forEach(result -> this.register(scoped.uid(), result));
     }
 
+    /**
+     * Register what a nested run has produced, including what a more recent version has replaced.
+     */
+    public void register(Indexable indexed, ResultContainer nested)
+    {
+        nested.descriptorStream()
+            .filter(rd -> rd.createdAt().isAfter(nested.createdAt))
+            .forEach(rd -> this.register(indexed.uid(), rd))
+        ;
+    }
+
     @Override
     public ResultDescriptors descriptors()
     {

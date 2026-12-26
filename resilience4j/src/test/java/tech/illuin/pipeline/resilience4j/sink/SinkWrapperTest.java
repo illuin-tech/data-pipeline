@@ -5,16 +5,22 @@ import io.github.resilience4j.timelimiter.TimeLimiterConfig;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import tech.illuin.pipeline.Pipeline;
+import tech.illuin.pipeline.annotation.Each;
 import tech.illuin.pipeline.builder.SimplePipelineBuilder;
+import tech.illuin.pipeline.generic.pipeline.step.TestResult;
 import tech.illuin.pipeline.generic.wrapper.config.TestTimeLimiterSinkHandler;
 import tech.illuin.pipeline.generic.wrapper.config.TestRetrySinkHandler;
 import tech.illuin.pipeline.resilience4j.execution.wrapper.RetryWrapper;
 import tech.illuin.pipeline.resilience4j.execution.wrapper.TimeLimiterWrapper;
 import tech.illuin.pipeline.resilience4j.execution.wrapper.config.retry.RetryWrapperConfig;
 import tech.illuin.pipeline.resilience4j.execution.wrapper.config.timelimiter.TimeLimiterWrapperConfig;
+import tech.illuin.pipeline.sink.annotation.SinkConfig;
 import tech.illuin.pipeline.sink.execution.wrapper.SinkWrapper;
+import tech.illuin.pipeline.step.result.MultiResult;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -62,6 +68,17 @@ public class SinkWrapperTest
         Assertions.assertEquals(0, retryHandler.onErrorCounter().get());
     }
 
+    @Test
+    public void testPipeline_shouldOnlyRetryTheFailingItem()
+    {
+        List<String> calls = new ArrayList<>();
+        Pipeline<Object> pipeline = Assertions.assertDoesNotThrow(() -> SinkWrapperTest.createEachRetryPipeline(calls));
+        Assertions.assertDoesNotThrow(() -> pipeline.run());
+        Assertions.assertDoesNotThrow(pipeline::close);
+
+        Assertions.assertEquals(List.of("a", "b", "b", "b", "c"), calls);
+    }
+
     public static Pipeline<Void> createPipeline(AtomicInteger counter)
     {
         SinkWrapper timeWrapper = new TimeLimiterWrapper<>(
@@ -72,6 +89,22 @@ public class SinkWrapperTest
         );
 
         return createPipelineWithWrappers(timeWrapper, retryWrapper, counter, null);
+    }
+
+    public static Pipeline<Object> createEachRetryPipeline(List<String> calls)
+    {
+        return Pipeline.of("test-sink-each-retry")
+            .registerStep((input, results, context) -> MultiResult.of(new TestResult("item", "a"), new TestResult("item", "b"), new TestResult("item", "c")))
+            .registerSink(builder -> builder
+                .sink(new UnstableSink(calls))
+                .withWrapper(new RetryWrapper<>(RetryConfig.custom()
+                    .maxAttempts(3)
+                    .waitDuration(Duration.ofMillis(1))
+                    .build()
+                ))
+            )
+            .build()
+        ;
     }
 
     private static Pipeline<Void> createPipelineWithWrapperConfig(TimeLimiterWrapperConfig firstWrapperConfig, RetryWrapperConfig secondWrapperConfig, AtomicInteger counter)
@@ -106,5 +139,17 @@ public class SinkWrapperTest
             builder.registerOnCloseHandler(executorService::shutdown);
 
         return builder.build();
+    }
+
+    public record UnstableSink(
+        List<String> calls
+    ) {
+        @SinkConfig(id = "unstable")
+        public void call(@Each TestResult item)
+        {
+            this.calls.add(item.status());
+            if (item.status().equals("b") && this.calls.size() < 4)
+                throw new IllegalStateException("Some error");
+        }
     }
 }

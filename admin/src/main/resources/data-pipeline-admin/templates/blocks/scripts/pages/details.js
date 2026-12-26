@@ -122,7 +122,7 @@ function renderPipelineGraph(containerId, data, onNodeSelect) {
         .attr('width', d => d.width).attr('height', 40)
         .attr('rx', 2).attr('ry', 2);
 
-    /* A parallel step looks like a stack, with the boxes behind drawn first */
+    /* What runs in parallel looks like a stack, with the boxes behind drawn first */
     const parallel = node.filter(d => d.data.isParallel);
     [10, 5].forEach(offset => appendBox(parallel, offset));
     appendBox(node, 0);

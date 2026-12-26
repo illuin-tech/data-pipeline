@@ -18,7 +18,10 @@ import tech.illuin.pipeline.observer.descriptor.model.PipelineDescription;
 import tech.illuin.pipeline.observer.descriptor.model.StepDescription;
 import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.output.PipelineTag;
+import tech.illuin.pipeline.sink.EachSinkTest.ParallelSink;
+import tech.illuin.pipeline.sink.EachSinkTest.SequentialSink;
 import tech.illuin.pipeline.sink.builder.SinkDescriptor;
+import tech.illuin.pipeline.step.ParallelEachTest.Document;
 import tech.illuin.pipeline.step.ParallelEachTest.DocumentLoader;
 import tech.illuin.pipeline.step.ParallelEachTest.ParallelStep;
 import tech.illuin.pipeline.step.ParallelEachTest.SequentialStep;
@@ -153,6 +156,30 @@ public class PipelineTest
     {
         Assertions.assertEquals(List.of(false, true, false, false), describeParallel(8));
         Assertions.assertEquals(List.of(false, false, false, false), describeParallel(1));
+    }
+
+    @Test
+    public void test__shouldDescribeSinksOverResults()
+    {
+        String type = Document.class.getName();
+        Assertions.assertEquals(List.of("null false", type + " true", type + " false", type + " false"), describeSinks(8));
+        Assertions.assertEquals(List.of("null false", type + " false", type + " false", type + " false"), describeSinks(1));
+    }
+
+    private static List<String> describeSinks(int maxParallelism)
+    {
+        Pipeline<Object> pipeline = Assertions.assertDoesNotThrow(() -> Pipeline.of("parallel-sinks-describe")
+            .registerStep(new DocumentLoader(1))
+            .registerSink((output, context) -> {})
+            .registerSink(new ParallelSink(document -> {}))
+            .registerSink(new SequentialSink(document -> {}))
+            .registerSink(builder -> builder.sink(new ParallelSink(document -> {})).withId("one-at-a-time").setMaxParallelism(1))
+            .setMaxParallelism(maxParallelism)
+            .build()
+        );
+        PipelineDescription description = Assertions.assertDoesNotThrow(pipeline::describe);
+        Assertions.assertDoesNotThrow(pipeline::close);
+        return description.sinks().stream().map(sink -> sink.each() + " " + sink.isParallel()).toList();
     }
 
     private static List<Boolean> describeParallel(int maxParallelism)

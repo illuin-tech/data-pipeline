@@ -56,7 +56,6 @@ public class StepPhase<I> implements PipelinePhase<I>
         this.executor = executor;
         this.uidGenerator = uidGenerator;
         this.observabilityManager = observabilityManager;
-        ItemSources.check(steps);
     }
 
     @Override

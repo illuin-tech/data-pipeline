@@ -98,7 +98,8 @@ public final class CompositePipeline<I> implements Pipeline<I>
         this.observers.forEach(s -> s.init(
             id, steps, sinks, errorHandler, onCloseHandlers, observabilityManager.meterRegistry()
         ));
-        boolean needsExecutor = sinks.stream().anyMatch(SinkDescriptor::isAsync) || maxParallelism > 1 && steps.stream().anyMatch(StepDescriptor::isParallel);
+        boolean isParallel = steps.stream().anyMatch(StepDescriptor::isParallel) || sinks.stream().anyMatch(SinkDescriptor::isParallel);
+        boolean needsExecutor = sinks.stream().anyMatch(SinkDescriptor::isAsync) || maxParallelism > 1 && isParallel;
         this.executor = new PipelineExecutor(id, needsExecutor ? executorProvider.get() : Runnable::run, maxParallelism, observabilityManager.tracer());
         this.phases = List.of(
             new StepPhase<>(steps, this.executor, uidGenerator, observabilityManager),
@@ -178,12 +179,15 @@ public final class CompositePipeline<I> implements Pipeline<I>
         for (OnCloseHandler handler : this.onCloseHandlers)
             handler.execute();
 
-        /* It goes first, so that its threads end even if waiting for the phases is interrupted */
-        this.executor.close();
-
         logger.trace("{} closing, closing {} phases", this.id(), this.phases.size());
-        for (PipelinePhase<I> phase : this.phases)
-            phase.close();
+        try {
+            for (PipelinePhase<I> phase : this.phases)
+                phase.close();
+        }
+        finally {
+            /* The sinks that phases wait for may still ask for threads, and those have to end even if waiting is interrupted */
+            this.executor.close();
+        }
 
         logger.trace("{} closing, closing {} observers", this.id(), this.observers.size());
         for (Observer observer : this.observers)

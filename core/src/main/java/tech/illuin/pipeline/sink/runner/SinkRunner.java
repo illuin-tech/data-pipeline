@@ -12,6 +12,8 @@ import tech.illuin.pipeline.observer.descriptor.describable.Describable;
 import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.sink.Sink;
 import tech.illuin.pipeline.sink.annotation.SinkConfig;
+import tech.illuin.pipeline.step.result.Item;
+import tech.illuin.pipeline.step.result.Results;
 import tech.illuin.pipeline.step.runner.StepRunnerException;
 
 import java.lang.reflect.InvocationTargetException;
@@ -25,6 +27,7 @@ import java.util.List;
 public class SinkRunner implements Sink, Describable
 {
     private final Object target;
+    private final Item item;
     private Method method;
     private List<MethodArgumentMapper<Object>> argumentMappers;
 
@@ -35,6 +38,23 @@ public class SinkRunner implements Sink, Describable
         if (target == null)
             throw new IllegalArgumentException("The target of a SinkRunner cannot be null");
         this.target = target;
+        this.item = null;
+    }
+
+    private SinkRunner(SinkRunner runner, Item item)
+    {
+        this.target = runner.target;
+        this.item = item;
+        this.method = runner.method;
+        this.argumentMappers = runner.argumentMappers;
+    }
+
+    /**
+     * @return the same sink, for a run over one of the results of its {@link tech.illuin.pipeline.annotation.Each} argument
+     */
+    public SinkRunner over(Item item)
+    {
+        return new SinkRunner(this, item);
     }
 
     @Override
@@ -43,12 +63,13 @@ public class SinkRunner implements Sink, Describable
         logger.trace("{}#{} launching sink over target {}#{}", context.pipelineTag().pipeline(), context.pipelineTag().uid(), this.target.getClass().getName(), Reflection.getMethodSignature(this.method));
 
         try {
+            Results results = this.item == null ? output.results() : output.results().view(this.item);
             MethodArguments<Object> originalArguments = new MethodArguments<>(
-                null,
+                this.item == null ? null : this.item.subject(),
                 context.input(),
                 output,
                 null,
-                output.results(),
+                results,
                 context,
                 context.pipelineTag(),
                 context.componentTag(),

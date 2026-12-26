@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 
 /**
- * The threads a pipeline has next to the one that runs it, for its asynchronous sinks and for the steps that run over several results at the same time.
+ * The threads a pipeline has next to the one that runs it, for its asynchronous sinks and for the components that run over several results at the same time.
  *
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */

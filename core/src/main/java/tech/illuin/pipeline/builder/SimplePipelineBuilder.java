@@ -83,15 +83,19 @@ public final class SimplePipelineBuilder<I>
     public Pipeline<I> build()
     {
         if (this.maxParallelism() < 1)
-            throw new IllegalStateException("The maximum parallelism of a pipeline is expected to be 1 or more, with 1 its steps run over one result after the other");
+            throw new IllegalStateException("The maximum parallelism of a pipeline is expected to be 1 or more, with 1 its steps and sinks run over one result after the other");
+
+        List<StepDescriptor<I>> steps = this.buildSteps();
+        List<SinkDescriptor> sinks = this.buildSinks();
+        ItemSources.check(steps, sinks);
 
         return new CompositePipeline<>(
             this.id(),
             this.uidGenerator(),
             this.authorResolver(),
             this.outputFactory(),
-            this.buildSteps(),
-            this.buildSinks(),
+            steps,
+            sinks,
             this.executorProvider(),
             this.maxParallelism(),
             this.errorHandler(),
@@ -260,7 +264,7 @@ public final class SimplePipelineBuilder<I>
     }
 
     /**
-     * Sets the executor for asynchronous sinks, and for the steps that run over several results at the same time. It has virtual threads by default.
+     * Sets the executor for asynchronous sinks, and for the steps and sinks that run over several results at the same time. It has virtual threads by default.
      * It belongs to the pipeline, which asks for it only if it needs one, and closes it along with itself.
      *
      * @see #setExecutor(Executor)
@@ -288,8 +292,8 @@ public final class SimplePipelineBuilder<I>
     }
 
     /**
-     * Sets how many results a step can run over at the same time, within a run of the pipeline. With 1, the default, it runs over one after the other.
-     * It only applies to {@link tech.illuin.pipeline.annotation.Each#parallel()} steps, which can set a lower limit of their own.
+     * Sets how many results a step or a sink can run over at the same time, within a run of the pipeline. With 1, the default, it runs over one after the other.
+     * It only applies to those that are {@link tech.illuin.pipeline.annotation.Each#parallel()}, which can set a lower limit of their own.
      */
     public SimplePipelineBuilder<I> setMaxParallelism(int maxParallelism)
     {

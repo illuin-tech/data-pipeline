@@ -1,7 +1,8 @@
-package tech.illuin.pipeline.execution.phase.impl;
+package tech.illuin.pipeline.builder;
 
 import tech.illuin.pipeline.PipelineResult;
 import tech.illuin.pipeline.commons.Reflection;
+import tech.illuin.pipeline.sink.builder.SinkDescriptor;
 import tech.illuin.pipeline.step.Step;
 import tech.illuin.pipeline.step.builder.StepDescriptor;
 import tech.illuin.pipeline.step.result.ItemSelector;
@@ -13,7 +14,7 @@ import java.lang.reflect.Modifier;
 import java.util.List;
 
 /**
- * A step without any result to run over is skipped, which would hide the fact that the one supposed to return them is missing or comes too late.
+ * A step or a sink without any result to run over is skipped, which would hide the fact that the step supposed to return them is missing or comes too late.
  *
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
@@ -21,17 +22,26 @@ final class ItemSources
 {
     private ItemSources() {}
 
-    static <I> void check(List<StepDescriptor<I>> steps)
+    static <I> void check(List<StepDescriptor<I>> steps, List<SinkDescriptor> sinks)
     {
         for (int i = 0; i < steps.size(); i++)
         {
             ItemSelector each = steps.get(i).each().orElse(null);
-            /* The latest results may come from a previous run */
-            if (each == null || each.latest())
-                continue;
-            if (steps.subList(0, i).stream().noneMatch(previous -> mayReturn(previous.step(), each.type())))
+            if (each != null && !haveSource(steps.subList(0, i), each))
                 throw new IllegalStateException("Step " + steps.get(i).id() + " runs over each " + each.type().getSimpleName() + ", a step registered before it is expected to return some");
         }
+        for (SinkDescriptor sink : sinks)
+        {
+            ItemSelector each = sink.each().orElse(null);
+            if (each != null && !haveSource(steps, each))
+                throw new IllegalStateException("Sink " + sink.id() + " runs over each " + each.type().getSimpleName() + ", a step is expected to return some");
+        }
+    }
+
+    private static <I> boolean haveSource(List<StepDescriptor<I>> steps, ItemSelector each)
+    {
+        /* The latest results may come from a previous run */
+        return each.latest() || steps.stream().anyMatch(step -> mayReturn(step.step(), each.type()));
     }
 
     private static boolean mayReturn(Step<?> step, Class<? extends Result> type)

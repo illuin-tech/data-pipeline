@@ -103,7 +103,7 @@ public class ResultContainer implements Results
     }
 
     /**
-     * Select the results a step runs over, which are those a {@link Stream} argument of the same type, name and scope would have.
+     * Select the results a step or a sink runs over, which are those a {@link Stream} argument of the same type, name and scope would have.
      */
     public List<Item> items(ItemSelector selector)
     {

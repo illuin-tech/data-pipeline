@@ -4,11 +4,15 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import tech.illuin.pipeline.Pipeline;
 import tech.illuin.pipeline.PipelineException;
+import tech.illuin.pipeline.context.SimpleContext;
 import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.sink.Sink;
 import tech.illuin.pipeline.sink.annotation.sink.*;
 import tech.illuin.pipeline.sink.annotation.sink.SinkWithException.SinkWithExceptionException;
+import tech.illuin.pipeline.step.annotation.PipelineStepAnnotationTest.TestObject;
+import tech.illuin.pipeline.step.annotation.step.StepWithEach;
 import tech.illuin.pipeline.step.annotation.step.StepWithInput;
+import tech.illuin.pipeline.step.result.MultiResult;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -88,6 +92,57 @@ public class PipelineSinkAnnotationTest
         Assertions.assertDoesNotThrow(pipeline::close);
 
         Assertions.assertEquals(output.tag().uid(), collector.get());
+    }
+
+    @Test
+    public void testPipeline__shouldCompile_each()
+    {
+        List<String> received = new ArrayList<>();
+        Pipeline<Object> pipeline = Assertions.assertDoesNotThrow(() -> createPipeline_each("test-each", received));
+
+        Assertions.assertDoesNotThrow(() -> pipeline.run("input"));
+        Assertions.assertDoesNotThrow(pipeline::close);
+
+        Assertions.assertEquals(List.of("each(a)", "each(b)"), received);
+    }
+
+    @Test
+    public void testPipeline__shouldCompile_each_current()
+    {
+        List<String> received = new ArrayList<>();
+        Pipeline<Object> pipeline = Assertions.assertDoesNotThrow(() -> createPipeline_each_current("test-each-current", received));
+
+        Assertions.assertDoesNotThrow(() -> pipeline.run("input"));
+        Assertions.assertDoesNotThrow(pipeline::close);
+
+        Assertions.assertEquals(List.of("each(a)->single(a)", "each(b)->single(b)"), received);
+    }
+
+    @Test
+    public void testPipeline__shouldCompile_eachLatest()
+    {
+        List<String> received = new ArrayList<>();
+        Pipeline<Object> previous = Assertions.assertDoesNotThrow(() -> createPipeline_each("test-each-previous", new ArrayList<>()));
+        Pipeline<Object> pipeline = Assertions.assertDoesNotThrow(() -> createPipeline_eachLatest("test-each_latest", received));
+
+        Output previousOutput = Assertions.assertDoesNotThrow(() -> previous.run("input"));
+        Assertions.assertDoesNotThrow(() -> pipeline.run("input", new SimpleContext(previousOutput)));
+        Assertions.assertDoesNotThrow(previous::close);
+        Assertions.assertDoesNotThrow(pipeline::close);
+
+        Assertions.assertEquals(List.of("each(a)", "each(b)"), received);
+    }
+
+    @Test
+    public void testPipeline__shouldCompile_eachNamed()
+    {
+        List<String> received = new ArrayList<>();
+        Pipeline<Object> pipeline = Assertions.assertDoesNotThrow(() -> createPipeline_eachNamed("test-each_named", received));
+
+        Assertions.assertDoesNotThrow(() -> pipeline.run("input"));
+        Assertions.assertDoesNotThrow(pipeline::close);
+
+        Assertions.assertEquals(List.of("each(annotation-named)"), received);
     }
 
     @Test
@@ -412,6 +467,39 @@ public class PipelineSinkAnnotationTest
     {
         return Pipeline.of(name)
             .registerSink(new SinkWithOutput(collector))
+            .build();
+    }
+
+    public static Pipeline<Object> createPipeline_each(String name, List<String> received)
+    {
+        return Pipeline.of(name)
+            .registerStep((input, results, context) -> MultiResult.of(new TestObject("a"), new TestObject("b")))
+            .registerSink(new SinkWithEach(received))
+            .build();
+    }
+
+    public static Pipeline<Object> createPipeline_each_current(String name, List<String> received)
+    {
+        return Pipeline.of(name)
+            .registerStep((input, results, context) -> MultiResult.of(new TestObject("a"), new TestObject("b")))
+            .registerStep(new StepWithEach())
+            .registerSink(new SinkWithEach.WithCurrent(received))
+            .build();
+    }
+
+    public static Pipeline<Object> createPipeline_eachLatest(String name, List<String> received)
+    {
+        return Pipeline.of(name)
+            .registerSink(new SinkWithEach.LatestScope(received))
+            .build();
+    }
+
+    public static Pipeline<Object> createPipeline_eachNamed(String name, List<String> received)
+    {
+        return Pipeline.of(name)
+            .registerStep(new StepWithInput<>())
+            .registerStep(new StepWithInput<>("annotation-named"))
+            .registerSink(new SinkWithEach.Named(received))
             .build();
     }
 

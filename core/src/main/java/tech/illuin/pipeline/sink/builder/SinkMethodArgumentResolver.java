@@ -17,15 +17,14 @@ class SinkMethodArgumentResolver<I> implements MethodArgumentResolver<I>
 {
     private final List<MethodArgumentMapperFactory<I>> factories;
 
-    private static final Set<Class<?>> LEGAL_ANNOTATIONS = Set.of(
-        Input.class, Current.class, Latest.class, Context.class
-    );
+    private static final Set<Class<?>> LEGAL_ANNOTATIONS = ANNOTATIONS;
 
     SinkMethodArgumentResolver()
     {
         this.factories = List.of(
             new InputMapperFactory<>(),
             new OutputMapperFactory<>(),
+            new EachMapperFactory<>(),
             new CurrentMapperFactory<>(),
             new LatestMapperFactory<>(),
             new ContextMapperFactory<>(),
@@ -42,12 +41,11 @@ class SinkMethodArgumentResolver<I> implements MethodArgumentResolver<I>
     @Override
     public MethodArgumentMapper<I> resolveMapper(Parameter parameter)
     {
-        if (parameter.isAnnotationPresent(Each.class))
-            throw new IllegalStateException("@Each is only supported on step methods, a sink can go through a @Current or a @Latest Stream");
-
         Class<?> parameterType = parameter.getType();
         List<Annotation> parameterAnnotations = Stream.of(parameter.getDeclaredAnnotations())
             .filter(a -> ANNOTATIONS.contains(a.annotationType()))
+            /* Next to @Each, these only tell which results to go through */
+            .filter(a -> !parameter.isAnnotationPresent(Each.class) || !(a instanceof Current || a instanceof Latest))
             .toList()
         ;
 

@@ -333,25 +333,6 @@ public final class SimplePipelineBuilder<I>
         return this;
     }
 
-    /**
-     * @deprecated Use {@link #observabilityManager()} instead
-     */
-    @Deprecated
-    public MeterRegistry meterRegistry()
-    {
-        return this.observabilityManagerBuilder.meterRegistry();
-    }
-
-    /**
-     * @deprecated Use {@link #addObservabilityComponent(MeterRegistry)} instead
-     */
-    @Deprecated
-    public SimplePipelineBuilder<I> setMeterRegistry(MeterRegistry meterRegistry)
-    {
-        this.addObservabilityComponent(meterRegistry);
-        return this;
-    }
-
     public ObservabilityManager.Builder observabilityManager()
     {
         return this.observabilityManagerBuilder;

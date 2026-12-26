@@ -223,6 +223,11 @@ var pipeline = Pipeline.of("my-pipeline")
 ;
 ```
 
+The component runs on a virtual thread of its own, which is interrupted once the time is up, unless `cancelRunningFuture` is set to `false`.
+
+If you need it to run on specific threads, you can give an executor to the wrapper: `new TimeLimiterWrapper<>(config, executorService)`.
+Closing it is up to you, and keep in mind that the time spent waiting for one of its threads counts in the limit.
+
 ## Java Modules
 
 Each `data-pipeline` artifact is a named Java module, so that an application with a `module-info.java` can require the ones it uses.

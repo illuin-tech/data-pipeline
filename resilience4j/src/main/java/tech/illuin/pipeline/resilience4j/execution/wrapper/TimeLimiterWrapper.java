@@ -13,7 +13,7 @@ import tech.illuin.pipeline.step.execution.wrapper.StepWrapper;
 import tech.illuin.pipeline.resilience4j.step.wrapper.timelimiter.TimeLimiterStep;
 
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.Executors;
 
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
@@ -24,9 +24,12 @@ public class TimeLimiterWrapper<I> implements StepWrapper<I>, SinkWrapper
     private final ExecutorService executor;
     private final TimeLimiterWrapperConfig wrapperConfig;
 
+    /* Waiting for a thread counts in the time limit, here there is always one. It holds none when idle, so it doesn't have to be closed */
+    private static final ExecutorService defaultExecutor = Executors.newVirtualThreadPerTaskExecutor();
+
     public TimeLimiterWrapper(TimeLimiterConfig config, TimeLimiterWrapperConfig wrapperConfig)
     {
-        this(config, ForkJoinPool.commonPool(), wrapperConfig);
+        this(config, defaultExecutor, wrapperConfig);
     }
 
     public TimeLimiterWrapper(TimeLimiterConfig config)

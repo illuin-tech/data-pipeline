@@ -8,7 +8,7 @@ import java.lang.reflect.Parameter;
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
-public class PipelineTagMapperFactory<T, I> implements MethodArgumentMapperFactory<T, I>
+public class PipelineTagMapperFactory<I> implements MethodArgumentMapperFactory<I>
 {
     @Override
     public boolean canHandle(Annotation category, Class<?> parameterType)
@@ -17,7 +17,7 @@ public class PipelineTagMapperFactory<T, I> implements MethodArgumentMapperFacto
     }
 
     @Override
-    public MethodArgumentMapper<T, I> produce(Annotation category, Parameter parameter)
+    public MethodArgumentMapper<I> produce(Annotation category, Parameter parameter)
     {
         Class<?> parameterType = parameter.getType();
         return args -> {

@@ -42,7 +42,7 @@ public class PipelineStepIllegalAnnotationTest
     {
         Assertions.assertThrows(IllegalStateException.class, () -> createNonCompilingPipeline(
             "test-non-compiling",
-            new IllegalStepMultipleAnnotations<>()
+            new IllegalStepMultipleAnnotations()
         ));
     }
 
@@ -61,6 +61,42 @@ public class PipelineStepIllegalAnnotationTest
         Assertions.assertThrows(IllegalStateException.class, () -> createNonCompilingPipeline(
             "test-non-compiling",
             new IllegalStepCollectionGenericMethod<>()
+        ));
+    }
+
+    @Test
+    public void testPipeline__multipleEach_shouldNotCompile()
+    {
+        Assertions.assertThrows(IllegalStateException.class, () -> createNonCompilingPipeline(
+            "test-non-compiling",
+            new IllegalStepMultipleEach()
+        ));
+    }
+
+    @Test
+    public void testPipeline__illegalEach_nonResult_shouldNotCompile()
+    {
+        Assertions.assertThrows(IllegalStateException.class, () -> createNonCompilingPipeline(
+            "test-non-compiling",
+            new IllegalStepEachNonResult()
+        ));
+    }
+
+    @Test
+    public void testPipeline__illegalEach_bothScopes_shouldNotCompile()
+    {
+        Assertions.assertThrows(IllegalStateException.class, () -> createNonCompilingPipeline(
+            "test-non-compiling",
+            new IllegalStepEachBothScopes()
+        ));
+    }
+
+    @Test
+    public void testPipeline__illegalEach_required_shouldNotCompile()
+    {
+        Assertions.assertThrows(IllegalStateException.class, () -> createNonCompilingPipeline(
+            "test-non-compiling",
+            new IllegalStepEachRequired()
         ));
     }
 

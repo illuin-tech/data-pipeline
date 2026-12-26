@@ -3,7 +3,6 @@ package tech.illuin.pipeline.resilience4j.execution.wrapper;
 import io.github.resilience4j.timelimiter.TimeLimiter;
 import io.github.resilience4j.timelimiter.TimeLimiterConfig;
 import io.github.resilience4j.timelimiter.TimeLimiterRegistry;
-import tech.illuin.pipeline.input.indexer.Indexable;
 import tech.illuin.pipeline.input.uid_generator.KSUIDGenerator;
 import tech.illuin.pipeline.resilience4j.execution.wrapper.config.timelimiter.TimeLimiterWrapperConfig;
 import tech.illuin.pipeline.sink.Sink;
@@ -19,7 +18,7 @@ import java.util.concurrent.ForkJoinPool;
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
-public class TimeLimiterWrapper<T extends Indexable, I> implements StepWrapper<T, I>, SinkWrapper
+public class TimeLimiterWrapper<I> implements StepWrapper<I>, SinkWrapper
 {
     private final TimeLimiter limiter;
     private final ExecutorService executor;
@@ -48,7 +47,7 @@ public class TimeLimiterWrapper<T extends Indexable, I> implements StepWrapper<T
     }
 
     @Override
-    public Step<T, I> wrap(Step<T, I> step)
+    public Step<I> wrap(Step<I> step)
     {
         return new TimeLimiterStep<>(step, this.limiter, this.executor, this.wrapperConfig.stepHandler());
     }

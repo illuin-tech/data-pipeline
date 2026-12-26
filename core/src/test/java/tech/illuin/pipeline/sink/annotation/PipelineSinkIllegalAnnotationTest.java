@@ -34,16 +34,16 @@ public class PipelineSinkIllegalAnnotationTest
     {
         Assertions.assertThrows(IllegalStateException.class, () -> createNonCompilingPipeline(
             "test-non-compiling",
-            new IllegalSinkMultipleAnnotations<>()
+            new IllegalSinkMultipleAnnotations()
         ));
     }
 
     @Test
-    public void testPipeline__illegalArgument_object_shouldNotCompile()
+    public void testPipeline__illegalArgument_each_shouldNotCompile()
     {
         Assertions.assertThrows(IllegalStateException.class, () -> createNonCompilingPipeline(
             "test-non-compiling",
-            new IllegalSinkIllegalArgumentObject<>()
+            new IllegalSinkIllegalArgumentEach()
         ));
     }
 

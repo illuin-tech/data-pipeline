@@ -17,7 +17,7 @@ import java.util.function.Function;
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
 @Experimental
-public final class PipelineStep<I> implements Step<Indexable, I>
+public final class PipelineStep<I> implements Step<I>
 {
     private final Pipeline<I> pipeline;
     private final Function<Output, Result> resultMapper;
@@ -31,13 +31,12 @@ public final class PipelineStep<I> implements Step<Indexable, I>
     }
 
     @Override
-    public Result execute(Indexable object, I input, Object payload, ResultView results, LocalContext context) throws Exception
+    public Result execute(Indexable object, I input, ResultView results, LocalContext context) throws Exception
     {
         try {
             /* TODO: Bad design -> this should be challenged ASAP */
             Output prev = new Output(
                 context.pipelineTag(),
-                payload,
                 context
             );
             prev.results().register(results);

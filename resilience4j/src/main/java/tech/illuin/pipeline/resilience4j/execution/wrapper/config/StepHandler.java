@@ -9,7 +9,7 @@ import tech.illuin.pipeline.step.result.ResultView;
  */
 public interface StepHandler
 {
-    <T extends Indexable, I> void onError(T object, I input, Object payload, ResultView view, Context context, Exception e);
+    <I> void onError(Indexable object, I input, ResultView view, Context context, Exception e);
 
-    <T extends Indexable, I> void onSuccess(T object, I input, Object payload, ResultView view, Context context);
+    <I> void onSuccess(Indexable object, I input, ResultView view, Context context);
 }

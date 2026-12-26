@@ -1,5 +1,8 @@
 package tech.illuin.pipeline.step.builder;
 
+import tech.illuin.pipeline.annotation.Current;
+import tech.illuin.pipeline.annotation.Each;
+import tech.illuin.pipeline.annotation.Latest;
 import tech.illuin.pipeline.builder.runner_compiler.argument_resolver.MethodArgumentResolver;
 import tech.illuin.pipeline.builder.runner_compiler.argument_resolver.mapper_factory.*;
 
@@ -12,9 +15,9 @@ import java.util.stream.Stream;
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
-public class StepMethodArgumentResolver<T, I, P> implements MethodArgumentResolver<T, I>
+public class StepMethodArgumentResolver<I> implements MethodArgumentResolver<I>
 {
-    private final List<MethodArgumentMapperFactory<T, I>> factories;
+    private final List<MethodArgumentMapperFactory<I>> factories;
 
     private static final Set<Class<?>> LEGAL_ANNOTATIONS = ANNOTATIONS;
 
@@ -22,8 +25,7 @@ public class StepMethodArgumentResolver<T, I, P> implements MethodArgumentResolv
     {
         this.factories = List.of(
             new InputMapperFactory<>(),
-            new ObjectMapperFactory<>(),
-            new PayloadMapperFactory<>(),
+            new EachMapperFactory<>(),
             new CurrentMapperFactory<>(),
             new LatestMapperFactory<>(),
             new ContextMapperFactory<>(),
@@ -39,11 +41,13 @@ public class StepMethodArgumentResolver<T, I, P> implements MethodArgumentResolv
     }
 
     @Override
-    public MethodArgumentMapper<T, I> resolveMapper(Parameter parameter)
+    public MethodArgumentMapper<I> resolveMapper(Parameter parameter)
     {
         Class<?> parameterType = parameter.getType();
         List<Annotation> parameterAnnotations = Stream.of(parameter.getDeclaredAnnotations())
             .filter(a -> ANNOTATIONS.contains(a.annotationType()))
+            /* Next to @Each, these only tell which results to go through */
+            .filter(a -> !parameter.isAnnotationPresent(Each.class) || !(a instanceof Current || a instanceof Latest))
             .toList()
         ;
 

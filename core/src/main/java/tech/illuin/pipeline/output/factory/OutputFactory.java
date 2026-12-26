@@ -9,5 +9,5 @@ import tech.illuin.pipeline.output.PipelineTag;
  */
 public interface OutputFactory<I>
 {
-    Output create(PipelineTag tag, I input, Object payload, Context context);
+    Output create(PipelineTag tag, I input, Context context);
 }

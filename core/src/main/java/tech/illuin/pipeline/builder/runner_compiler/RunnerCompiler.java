@@ -5,7 +5,7 @@ import java.lang.annotation.Annotation;
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
-public interface RunnerCompiler<C extends Annotation, T, I>
+public interface RunnerCompiler<C extends Annotation, I>
 {
-    CompiledMethod<C, T, I> compile(Object target);
+    CompiledMethod<C, I> compile(Object target);
 }

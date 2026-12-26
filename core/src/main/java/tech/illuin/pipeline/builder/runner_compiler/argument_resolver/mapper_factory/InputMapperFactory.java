@@ -9,7 +9,7 @@ import java.lang.reflect.Parameter;
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
-public class InputMapperFactory<T, I> implements MethodArgumentMapperFactory<T, I>
+public class InputMapperFactory<I> implements MethodArgumentMapperFactory<I>
 {
     @Override
     public boolean canHandle(Annotation category, Class<?> parameterType)
@@ -18,7 +18,7 @@ public class InputMapperFactory<T, I> implements MethodArgumentMapperFactory<T, 
     }
 
     @Override
-    public MethodArgumentMapper<T, I> produce(Annotation category, Parameter parameter)
+    public MethodArgumentMapper<I> produce(Annotation category, Parameter parameter)
     {
         return MethodArguments::input;
     }

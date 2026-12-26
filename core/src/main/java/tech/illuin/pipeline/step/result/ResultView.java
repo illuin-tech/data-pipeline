@@ -7,8 +7,6 @@ import tech.illuin.pipeline.input.indexer.Indexable;
  */
 public interface ResultView extends Results
 {
-    ScopedResults self();
-
     ScopedResults of(Indexable indexable);
 
     ScopedResults of(String uid);

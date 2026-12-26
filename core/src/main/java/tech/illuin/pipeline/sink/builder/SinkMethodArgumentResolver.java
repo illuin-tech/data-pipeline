@@ -13,19 +13,18 @@ import java.util.stream.Stream;
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
-class SinkMethodArgumentResolver<T, I, P> implements MethodArgumentResolver<T, I>
+class SinkMethodArgumentResolver<I> implements MethodArgumentResolver<I>
 {
-    private final List<MethodArgumentMapperFactory<T, I>> factories;
+    private final List<MethodArgumentMapperFactory<I>> factories;
 
     private static final Set<Class<?>> LEGAL_ANNOTATIONS = Set.of(
-        Input.class, Payload.class, Current.class, Latest.class, Context.class
+        Input.class, Current.class, Latest.class, Context.class
     );
 
     SinkMethodArgumentResolver()
     {
         this.factories = List.of(
             new InputMapperFactory<>(),
-            new PayloadMapperFactory<>(),
             new OutputMapperFactory<>(),
             new CurrentMapperFactory<>(),
             new LatestMapperFactory<>(),
@@ -41,8 +40,11 @@ class SinkMethodArgumentResolver<T, I, P> implements MethodArgumentResolver<T, I
     }
 
     @Override
-    public MethodArgumentMapper<T, I> resolveMapper(Parameter parameter)
+    public MethodArgumentMapper<I> resolveMapper(Parameter parameter)
     {
+        if (parameter.isAnnotationPresent(Each.class))
+            throw new IllegalStateException("@Each is only supported on step methods, a sink can go through a @Current or a @Latest Stream");
+
         Class<?> parameterType = parameter.getType();
         List<Annotation> parameterAnnotations = Stream.of(parameter.getDeclaredAnnotations())
             .filter(a -> ANNOTATIONS.contains(a.annotationType()))

@@ -4,15 +4,11 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import tech.illuin.pipeline.Pipeline;
 import tech.illuin.pipeline.context.ComponentContext;
-import tech.illuin.pipeline.context.LocalContext;
-import tech.illuin.pipeline.generic.TestFactory;
 import tech.illuin.pipeline.generic.model.A;
-import tech.illuin.pipeline.generic.model.B;
 import tech.illuin.pipeline.generic.pipeline.TestResult;
+import tech.illuin.pipeline.generic.pipeline.step.TestEachStep;
+import tech.illuin.pipeline.generic.pipeline.step.TestLoader;
 import tech.illuin.pipeline.generic.pipeline.step.TestStep;
-import tech.illuin.pipeline.input.indexer.MultiIndexer;
-import tech.illuin.pipeline.input.indexer.SingleIndexer;
-import tech.illuin.pipeline.input.uid_generator.UIDGenerator;
 import tech.illuin.pipeline.output.ComponentTag;
 import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.step.execution.evaluator.ResultEvaluator;
@@ -38,12 +34,13 @@ public class EvaluationTest
         Output output = Assertions.assertDoesNotThrow(() -> pipeline.run());
         Assertions.assertDoesNotThrow(pipeline::close);
 
-        Assertions.assertIterableEquals(List.of("1", "4"), getResultTypes(output, output.payload(A.class)));
-        Assertions.assertIterableEquals(List.of("2", "3"), getResultTypes(output, output.payload(A.class).bs().get(0)));
-        Assertions.assertIterableEquals(List.of("2"), getResultTypes(output, output.payload(A.class).bs().get(1)));
+        A a = output.results().current(A.class).orElseThrow();
+        Assertions.assertIterableEquals(List.of("1", "4"), getResultTypes(output, a));
+        Assertions.assertIterableEquals(List.of("2", "3"), getResultTypes(output, a.bs().get(0)));
+        Assertions.assertIterableEquals(List.of("2"), getResultTypes(output, a.bs().get(1)));
 
-        Assertions.assertEquals(3, output.results().size());
-        Assertions.assertEquals(5, output.results().current().count());
+        Assertions.assertEquals(4, output.results().size());
+        Assertions.assertEquals(8, output.results().current().count());
 
         Assertions.assertTrue(output.results().current("1").isPresent());
         Assertions.assertTrue(output.results().current("2").isPresent());
@@ -134,26 +131,17 @@ public class EvaluationTest
 
     public static Pipeline<Void> createAbortingPipeline()
     {
-        return Pipeline.of("test-abort", (Void input, LocalContext context, UIDGenerator generator) -> TestFactory.initializer(input, context, generator))
-           .registerIndexer(SingleIndexer.auto())
-           .registerIndexer((MultiIndexer<A>) A::bs)
+        return Pipeline.<Void>of("test-abort")
+           .registerStep(new TestLoader("b1", "b2"))
+           .registerStep(new TestEachStep.OfA("1", "ok"))
            .registerStep(builder -> builder
-               .step(new TestStep<>("1", "ok"))
-               .withCondition(A.class)
-           )
-           .registerStep(builder -> builder
-               .step(new TestStep<B>("2", b -> b.name().equals("b1") ? "ok" : "ko"))
+               .step(new TestEachStep.OfB("2", b -> b.name().equals("b1") ? "ok" : "ko"))
                .withEvaluation((res, obj, in, ctx) -> ((TestResult) res).status().equals("ok") ? CONTINUE : DISCARD_AND_CONTINUE)
-               .withCondition(B.class)
            )
+           .registerStep(new TestEachStep.OfB("3", "ok"))
            .registerStep(builder -> builder
-               .step(new TestStep<>("3", "ok"))
-               .withCondition(B.class)
-           )
-           .registerStep(builder -> builder
-               .step(new TestStep<>("4", "ko"))
+               .step(new TestEachStep.OfA("4", "ko"))
                .withEvaluation((res, obj, in, ctx) -> ABORT)
-               .withCondition(A.class)
            )
            .registerStep(new TestStep<>("5", "ok"))
            .build()

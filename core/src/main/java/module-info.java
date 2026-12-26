@@ -30,11 +30,6 @@ module tech.illuin.pipeline
     exports tech.illuin.pipeline.execution.error;
     exports tech.illuin.pipeline.input.author_resolver;
     exports tech.illuin.pipeline.input.indexer;
-    exports tech.illuin.pipeline.input.initializer;
-    exports tech.illuin.pipeline.input.initializer.annotation;
-    exports tech.illuin.pipeline.input.initializer.builder;
-    exports tech.illuin.pipeline.input.initializer.execution.error;
-    exports tech.illuin.pipeline.input.initializer.runner;
     exports tech.illuin.pipeline.input.uid_generator;
     exports tech.illuin.pipeline.metering;
     exports tech.illuin.pipeline.metering.manager;

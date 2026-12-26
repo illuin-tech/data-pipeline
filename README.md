@@ -84,8 +84,8 @@ We'll go through a quick example in order to demonstrate what `data-pipeline` lo
 
 The goal of this example is to have a simple pipeline for:
 * performing a basic tokenization of a sentence
-* performing a basic analysis of said tokens
-* recovering results and logging them out
+* looking for things to report in said tokens, each step having its own idea of what that is
+* gathering what they found and logging it out
 
 ```mermaid
 flowchart LR
@@ -99,6 +99,7 @@ subgraph PIPELINE[Pipeline]
         direction LR
         TOKENIZER(Tokenizer):::step
         MATCHER(Matcher):::step
+        LENGTH_CHECKER(Length Checker):::step
     end
 
     subgraph SINK_PHASE[Sinks]
@@ -109,7 +110,7 @@ end
 
 INPUT --> PIPELINE
 STEP_PHASE --> SINK_PHASE
-TOKENIZER --> MATCHER
+TOKENIZER --> MATCHER --> LENGTH_CHECKER
 
 classDef optional stroke-dasharray: 6 6;
 classDef step stroke:#0f0;
@@ -145,41 +146,65 @@ public class Tokenizer
 
 Next up, the `Matcher` step, with a blacklist specified upon instantiation.
 
-It will recover the tokenizer's output, and produce a `Matches` record of its findings.
+It will recover the tokenizer's output, and produce a `Match` for each blacklisted token.
+Returning a collection is all it takes for a step to have several results, and the next ones could even [run once for each of them](doc/steps.md#running-over-results).
 
 Note the `@Current` annotation for requesting the currently known value for tokenized sentence.
 There is more to be said about the semantics of this annotation, which we'll cover in details in the [documentation](doc/result_data_model.md) section.
 
 ```java
+public record Match(
+    String rule,
+    String detail
+) implements Result {}
+
 public class Matcher
 {
     private final Set<String> blacklist;
-  
+
     public Matcher(String... blacklist)
     {
         this.blacklist = Set.of(blacklist);
     }
-  
+
     @StepConfig(id = "matcher")
-    public Matches match(@Current TokenizedSentence tokenized)
+    public List<Match> match(@Current TokenizedSentence tokenized)
     {
-        long wordCount = tokenized.tokens().stream().distinct().count();
-        Set<String> matches = tokenized.tokens().stream()
+        return tokenized.tokens().stream()
             .filter(this.blacklist::contains)
-            .collect(Collectors.toSet())
+            .map(token -> new Match("blacklist", token))
+            .toList()
         ;
-    
-        return new Matches(wordCount, matches);
     }
-    
-    public record Matches(
-        long wordCount,
-        Set<String> blacklistMatches
-    ) implements Result {}
+}
+```
+
+The `LengthChecker` step has a single thing to say, and only when a sentence is too long.
+It is a `Match` as well, so nothing downstream has to know that there is more than one kind of check:
+
+```java
+public class LengthChecker
+{
+    private final int limit;
+
+    public LengthChecker(int limit)
+    {
+        this.limit = limit;
+    }
+
+    @StepConfig(id = "length-checker")
+    public Optional<Match> check(@Current TokenizedSentence tokenized)
+    {
+        int length = tokenized.tokens().size();
+        if (length <= this.limit)
+            return Optional.empty();
+        return Optional.of(new Match("length", length + " words"));
+    }
 }
 ```
 
 Finally, our `MatchLogger` sink works very similarly, except we need the `@SinkConfig` annotation.
+By asking for a `Stream`, it gets every `Match` of the run, whichever step they come from:
 
 ```java
 public class MatchLogger
@@ -187,9 +212,9 @@ public class MatchLogger
     private static final Logger logger = LoggerFactory.getLogger(MatchLogger.class);
 
     @SinkConfig(id = "logger")
-    public void log(@Current TokenizedSentence tokenized, @Current Matches matches)
+    public void log(@Current TokenizedSentence tokenized, @Current Stream<Match> matches)
     {
-        logger.info("Found {} unique tokens in {}, with {} blacklisted {}", matches.wordCount(), tokenized.tokens(), matches.blacklistMatches().size(), matches.blacklistMatches());
+        logger.info("Found {} in {}", matches.toList(), tokenized.tokens());
     }
 }
 ```
@@ -204,6 +229,7 @@ The `Pipeline` interface offers a builder initialization method, we'll start fro
 Pipeline<String> pipeline = Pipeline.<String>of("string-processor")
     .registerStep(new Tokenizer())
     .registerStep(new Matcher("mostly", "relatively"))
+    .registerStep(new LengthChecker(20))
     .registerSink(new MatchLogger())
     .build()
 ;
@@ -222,11 +248,11 @@ pipeline.run("The Mystical Nativity, a relatively small and very personal painti
 We should get the following output (given a `simplelogger` or somesuch properly configured):
 
 ```
-[main] INFO MatchLogger - Found 9 unique tokens in [this, is, a, relatively, short, and, mostly, meaningless, sentence], with 2 blacklisted [mostly, relatively]
-[main] INFO MatchLogger - Found 13 unique tokens in [this, is, a, much, longer, sentence, that, should, go, through, the, blacklist, unscathed], with 0 blacklisted []
-[main] INFO MatchLogger - Found 22 unique tokens in [relatively, cool, objects, temperatures, less, than, several, thousand, degrees, emit, their, radiation, primarily, in, the, infrared, as, described, by, planck, s, law], with 1 blacklisted [relatively]
-[main] INFO MatchLogger - Found 23 unique tokens in [the, principles, were, deliberately, non, dogmatic, since, the, brotherhood, wished, to, emphasise, the, personal, responsibility, of, individual, artists, to, determine, their, own, ideas, and, methods, of, depiction], with 0 blacklisted []
-[main] INFO MatchLogger - Found 21 unique tokens in [the, mystical, nativity, a, relatively, small, and, very, personal, painting, perhaps, for, his, own, use, appears, to, be, dated, to, the, end, of], with 1 blacklisted [relatively]
+[main] INFO MatchLogger - Found [Match[rule=blacklist, detail=relatively], Match[rule=blacklist, detail=mostly]] in [this, is, a, relatively, short, and, mostly, meaningless, sentence]
+[main] INFO MatchLogger - Found [] in [this, is, a, much, longer, sentence, that, should, go, through, the, blacklist, unscathed]
+[main] INFO MatchLogger - Found [Match[rule=blacklist, detail=relatively], Match[rule=length, detail=22 words]] in [relatively, cool, objects, temperatures, less, than, several, thousand, degrees, emit, their, radiation, primarily, in, the, infrared, as, described, by, planck, s, law]
+[main] INFO MatchLogger - Found [Match[rule=length, detail=27 words]] in [the, principles, were, deliberately, non, dogmatic, since, the, brotherhood, wished, to, emphasise, the, personal, responsibility, of, individual, artists, to, determine, their, own, ideas, and, methods, of, depiction]
+[main] INFO MatchLogger - Found [Match[rule=blacklist, detail=relatively], Match[rule=length, detail=23 words]] in [the, mystical, nativity, a, relatively, small, and, very, personal, painting, perhaps, for, his, own, use, appears, to, be, dated, to, the, end, of]
 ```
 
 As pipelines may use resources (notably a `ServiceExecutor` for the —optional— async sink execution), it is best to close it down when you are done using it (or consider using a `try-with` pattern):
@@ -242,8 +268,8 @@ pipeline.close();
   * [Execution](doc/pipelines.md#execution)
   * [Shutting Down](doc/pipelines.md#shutting-down)
 * [Result Data Model](doc/result_data_model.md)
-* [Initializers](doc/initializers.md)
 * [Steps](doc/steps.md)
+  * [Running over Results](doc/steps.md#running-over-results)
 * [Sinks](doc/sinks.md)
 * [Function Modifiers & Hooks](doc/modifiers_and_hooks.md)
   * [Error Handlers](doc/modifiers_and_hooks.md#error-handlers)

@@ -19,7 +19,6 @@ import java.util.List;
  */
 @Factory
 @SerdeImport(PipelineDescription.class)
-@SerdeImport(InitializerDescription.class)
 @SerdeImport(StepDescription.class)
 @SerdeImport(SinkDescription.class)
 @SerdeImport(Metric.class)

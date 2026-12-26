@@ -41,7 +41,6 @@
 .node rect { stroke-width: 1px; transition: all 0.2s; fill: var(--surface-color); }
 .node:hover rect { stroke-width: 2px; fill: var(--surface-hover); }
 .node text { font-size: 12px; fill: var(--text-color); pointer-events: none; text-transform: uppercase; letter-spacing: 0.05em; }
-.node.init rect { stroke: var(--nasa-blue); }
 .node.step rect { stroke: #9c27b0; }
 .node.sink rect { stroke: var(--success-color); }
 
@@ -53,11 +52,9 @@
 
 .node-icon { fill: none; stroke-width: 1.5px; transition: all 0.2s; }
 .node:hover .node-icon { stroke-width: 2px; }
-.node.init .node-icon { stroke: var(--nasa-blue); }
 .node.step .node-icon { stroke: #9c27b0; }
 .node.sink .node-icon { stroke: var(--success-color); }
 
 .indicator { width: 8px; height: 8px; display: inline-block; margin-right: 8px; border: 1px solid rgba(255,255,255,0.2); }
-.indicator-init { background-color: var(--nasa-blue); }
 .indicator-step { background-color: #9c27b0; }
 .indicator-sink { background-color: var(--success-color); }

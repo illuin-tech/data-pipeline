@@ -1,22 +1,21 @@
 package tech.illuin.pipeline.step.execution.wrapper;
 
-import tech.illuin.pipeline.input.indexer.Indexable;
 import tech.illuin.pipeline.step.Step;
 
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
 @FunctionalInterface
-public interface StepWrapper<T extends Indexable, I>
+public interface StepWrapper<I>
 {
-    Step<T, I> wrap(Step<T, I> step);
+    Step<I> wrap(Step<I> step);
 
-    static <T extends Indexable, I> Step<T, I> noOp(Step<T, I> step)
+    static <I> Step<I> noOp(Step<I> step)
     {
         return step;
     }
 
-    default StepWrapper<T, I> andThen(StepWrapper<T, I> nextWrapper)
+    default StepWrapper<I> andThen(StepWrapper<I> nextWrapper)
     {
         return step -> nextWrapper.wrap(this.wrap(step));
     }

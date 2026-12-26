@@ -1,12 +1,9 @@
 package tech.illuin.pipeline;
 
 import tech.illuin.pipeline.annotation.Experimental;
-import tech.illuin.pipeline.builder.PayloadPipelineBuilder;
 import tech.illuin.pipeline.builder.SimplePipelineBuilder;
 import tech.illuin.pipeline.context.Context;
 import tech.illuin.pipeline.context.SimpleContext;
-import tech.illuin.pipeline.input.initializer.Initializer;
-import tech.illuin.pipeline.input.initializer.builder.InitializerAssembler;
 import tech.illuin.pipeline.observer.descriptor.DescriptionNotAvailableException;
 import tech.illuin.pipeline.observer.descriptor.model.PipelineDescription;
 import tech.illuin.pipeline.output.Output;
@@ -41,7 +38,7 @@ public interface Pipeline<I> extends AutoCloseable
      * It returns an {@link Output} which is the composition of {@link Result} instances produced during the run itself, as well as eventual historical {@link Result} retrieved
      * from the {@link Context} at initialization.
      *
-     * @param input an input value which can be directly processed by {@link Step} or can contribute to the initialization of a payload
+     * @param input an input value which {@link Step} components can process directly, or which the first of them can turn into what the others work on
      * @param context an optional {@link Context} instance providing information related tu current and eventual previous runs
      * @return the Pipeline's output
      * @throws PipelineException
@@ -87,7 +84,7 @@ public interface Pipeline<I> extends AutoCloseable
      * @see #asStep(Function)
      */
     @Experimental
-    default Step<?, I> asStep()
+    default Step<I> asStep()
     {
         return this.asStep(PipelineResult::new);
     }
@@ -100,7 +97,7 @@ public interface Pipeline<I> extends AutoCloseable
      * @return a {@link Step} instance usable within another Pipeline
      */
     @Experimental
-    default Step<?, I> asStep(Function<Output, Result> resultMapper)
+    default Step<I> asStep(Function<Output, Result> resultMapper)
     {
         return new PipelineStep<>(this, resultMapper);
     }
@@ -108,7 +105,7 @@ public interface Pipeline<I> extends AutoCloseable
     /* Builder providers */
 
     /**
-     * Returns a new {@link SimplePipelineBuilder} instance for assembling a Pipeline which abstracts away payload management.
+     * Returns a new {@link SimplePipelineBuilder} instance.
      *
      * @param id the Pipeline's identifier
      * @return the builder instance
@@ -117,34 +114,6 @@ public interface Pipeline<I> extends AutoCloseable
     static <I> SimplePipelineBuilder<I> of(String id)
     {
         return new SimplePipelineBuilder<I>().setId(id);
-    }
-
-    /**
-     * Returns a new {@link PayloadPipelineBuilder} instance, this is the default type of pipeline with input and payload management.
-     *
-     * @param id the Pipeline's identifier
-     * @param initializer the Initializer responsible for creating the payload
-     * @return the builder instance
-     * @param <I> the Pipeline's input type
-     * @see #of(String)
-     */
-    static <I> PayloadPipelineBuilder<I> of(String id, Initializer<I> initializer)
-    {
-        return new PayloadPipelineBuilder<I>()
-            .setId(id)
-            .setInitializer(initializer)
-        ;
-    }
-
-    /**
-     * @see #of(String, Initializer)
-     */
-    static <I> PayloadPipelineBuilder<I> of(String id, InitializerAssembler<I> initializer)
-    {
-        return new PayloadPipelineBuilder<I>()
-            .setId(id)
-            .setInitializer(initializer)
-        ;
     }
 
     default Context newContext()

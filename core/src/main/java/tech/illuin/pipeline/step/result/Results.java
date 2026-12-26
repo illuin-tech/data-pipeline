@@ -14,6 +14,9 @@ public interface Results
 
     Instant currentStart();
 
+    /**
+     * @see ResultDescriptors#stream()
+     */
     default Stream<Result> stream()
     {
         return this.descriptors().stream().map(ResultDescriptor::result);
@@ -49,6 +52,17 @@ public interface Results
         return this.descriptors().latest(name).map(ResultDescriptor::result);
     }
 
+    /**
+     * @see ResultDescriptors#latest()
+     */
+    default Stream<Result> latest()
+    {
+        return this.descriptors().latest().map(ResultDescriptor::result);
+    }
+
+    /**
+     * @see ResultDescriptors#current()
+     */
     default Stream<Result> current()
     {
         return this.descriptors().current().map(ResultDescriptor::result);

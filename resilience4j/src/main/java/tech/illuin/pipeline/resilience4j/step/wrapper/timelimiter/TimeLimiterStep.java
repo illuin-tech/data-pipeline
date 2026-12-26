@@ -17,16 +17,16 @@ import java.util.concurrent.ExecutorService;
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
-public class TimeLimiterStep<T extends Indexable, I> implements Step<T, I>
+public class TimeLimiterStep<I> implements Step<I>
 {
-    private final Step<T, I> step;
+    private final Step<I> step;
     private final TimeLimiter limiter;
     private final ExecutorService executor;
     private final TimeLimiterStepHandler handler;
 
     private static final Logger logger = LoggerFactory.getLogger(TimeLimiterStep.class);
 
-    public TimeLimiterStep(Step<T, I> step, TimeLimiter limiter, ExecutorService executor, TimeLimiterStepHandler handler)
+    public TimeLimiterStep(Step<I> step, TimeLimiter limiter, ExecutorService executor, TimeLimiterStepHandler handler)
     {
         this.step = step;
         this.limiter = limiter;
@@ -36,25 +36,25 @@ public class TimeLimiterStep<T extends Indexable, I> implements Step<T, I>
 
     @Override
     @SuppressWarnings("IllegalCatch")
-    public Result execute(T object, I input, Object payload, ResultView view, LocalContext context) throws Exception
+    public Result execute(Indexable object, I input, ResultView view, LocalContext context) throws Exception
     {
         try {
             Map<String, String> mdc = MDC.getCopyOfContextMap();
             Result result = this.limiter.executeFutureSupplier(() -> this.executor.submit(() -> {
                 MDC.setContextMap(mdc);
-                return this.step.execute(object, input, payload, view, context);
+                return this.step.execute(object, input, view, context);
             }));
 
-            this.onSuccess(object, input, payload, view, context);
+            this.onSuccess(object, input, view, context);
             return result;
         }
         catch (Exception e) {
-            this.onError(object, input, payload, view, context, e);
+            this.onError(object, input, view, context, e);
             throw e;
         }
     }
 
-    private void onSuccess(T object, I input, Object payload, ResultView view, LocalContext context)
+    private void onSuccess(Indexable object, I input, ResultView view, LocalContext context)
     {
         logger.trace(
             "{}#{} time-limiter wrapper {} succeeded",
@@ -62,10 +62,10 @@ public class TimeLimiterStep<T extends Indexable, I> implements Step<T, I>
             context.pipelineTag().uid(),
             context.componentTag().id()
         );
-        this.handler.onSuccess(object, input, payload, view, context);
+        this.handler.onSuccess(object, input, view, context);
     }
 
-    private void onError(T object, I input, Object payload, ResultView view, LocalContext context, Exception ex)
+    private void onError(Indexable object, I input, ResultView view, LocalContext context, Exception ex)
     {
         logger.debug(
             "{}#{} time-limiter wrapper {} threw an {}: {}",
@@ -75,7 +75,7 @@ public class TimeLimiterStep<T extends Indexable, I> implements Step<T, I>
             ex.getClass().getName(),
             ex.getMessage()
         );
-        this.handler.onError(object, input, payload, view, context, ex);
+        this.handler.onError(object, input, view, context, ex);
     }
 
     @Override

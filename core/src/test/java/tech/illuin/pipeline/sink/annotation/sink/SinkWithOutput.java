@@ -4,10 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.sink.annotation.PipelineSinkAnnotationTest.StringCollector;
-import tech.illuin.pipeline.sink.annotation.PipelineSinkAnnotationTest.TestPayload;
 import tech.illuin.pipeline.sink.annotation.SinkConfig;
-
-import java.util.Objects;
 
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
@@ -27,6 +24,6 @@ public class SinkWithOutput
     public void execute(Output output)
     {
         logger.info("output: {}", output);
-        this.collector.update(Objects.toString(output.payload(TestPayload.class).object().uid()));
+        this.collector.update(output.tag().uid());
     }
 }

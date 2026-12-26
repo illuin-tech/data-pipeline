@@ -18,7 +18,6 @@ function renderPipelineGraph(containerId, data, onNodeSelect) {
     controls.append('button').attr('class', 'zoom-btn').html('+').on('click', () => svg.transition().call(zoom.scaleBy, 1.3));
     controls.append('button').attr('class', 'zoom-btn').html('-').on('click', () => svg.transition().call(zoom.scaleBy, 0.7));
 
-    const init = data.init ? { id: 'init', name: data.init.id || 'Initializer', type: 'init', data: data.init } : null;
     const steps = (data.steps || []).map(s => ({ id: s.id, name: s.id, type: 'step', data: s }));
     const sinks = (data.sinks || []).map(s => ({ id: s.id, name: s.id, type: 'sink', data: s }));
 
@@ -26,38 +25,28 @@ function renderPipelineGraph(containerId, data, onNodeSelect) {
         const textWidth = n.name.length * 8;
         return Math.min(240, Math.max(120, textWidth + 50));
     };
-    if (init) init.width = computeWidth(init);
     steps.forEach(s => s.width = computeWidth(s));
     sinks.forEach(s => s.width = computeWidth(s));
 
     const nodes = [];
     const links = [];
 
-    let horizontalStages = (init ? 1 : 0) + steps.length + (sinks.length > 0 ? 1 : 0);
-    if (horizontalStages === 0) return;
+    if (steps.length === 0 && sinks.length === 0) return;
 
     const paddingX = 100;
     const gapX = 150;
     let currentX = paddingX;
 
-    if (init) {
-        init.x = currentX + init.width / 2;
-        init.y = height / 2;
-        nodes.push(init);
-        currentX += init.width + gapX;
-    }
-    
     steps.forEach((s, i) => {
         s.x = currentX + s.width / 2;
         s.y = height / 2;
         nodes.push(s);
-        if (i === 0 && init) links.push({ source: init, target: s, isAsync: false });
-        else if (i > 0) links.push({ source: steps[i-1], target: s, isAsync: false });
+        if (i > 0) links.push({ source: steps[i-1], target: s, isAsync: false });
         currentX += s.width + gapX;
     });
 
     if (sinks.length > 0) {
-        const source = steps.length > 0 ? steps[steps.length - 1] : init;
+        const source = steps[steps.length - 1];
 
         const paddingY = 40;
         const stepY = sinks.length > 1 ? (height - paddingY * 2) / (sinks.length - 1) : 0;
@@ -136,7 +125,6 @@ function renderPipelineGraph(containerId, data, onNodeSelect) {
     const getIconPath = (d) => {
         const left = -d.width / 2;
         const icons = {
-            'init': `M${left+10},-7 L${left+10},7 L${left+22},0 Z`,
             'step': `M${left+8},0 L${left+12},-4 L${left+16},4 L${left+20},-4 L${left+24},4 L${left+28},0`,
             'sink': `M${left+10},-4 L${left+26},-4 L${left+18},6 Z`
         };
@@ -219,9 +207,6 @@ function pipelineDetails(pipelineId) {
                 return;
             }
             const list = [];
-            if (this.data.init) {
-                list.push({ type: 'init', name: this.data.init.id || 'Initializer', data: this.data.init });
-            }
             if (this.data.steps) {
                 this.data.steps.forEach(s => list.push({ type: 'step', name: s.id, data: s }));
             }
@@ -232,7 +217,7 @@ function pipelineDetails(pipelineId) {
         },
 
         selectNode(node, scroll = false) {
-            this.selectedNodeId = node.type === 'init' ? 'init' : (node.data.id || node.name);
+            this.selectedNodeId = node.data.id || node.name;
             this.selectedNodeType = node.type;
             this.selectedNode = node;
             if (scroll) {
@@ -277,7 +262,7 @@ function pipelineDetails(pipelineId) {
 
         getComponentStats(comp) {
             if (!comp || !comp.data) return { total: 0, success: 0, failure: 0, error: 0, rate: 0, rateClass: 'success-red', rateFormatted: '0.0%' };
-            const prefix = comp.type === 'init' ? 'pipeline.initialization' : `pipeline.${comp.type}`;
+            const prefix = `pipeline.${comp.type}`;
             const total = getMetricTotal(comp.data.metrics, `${prefix}.run.total`);
             const success = getMetricTotal(comp.data.metrics, `${prefix}.run.success`);
             const failure = getMetricTotal(comp.data.metrics, `${prefix}.run.failure`);
@@ -296,14 +281,12 @@ function pipelineDetails(pipelineId) {
 
         getComponentJavaType(data) {
             if (!data) return 'Unknown';
-            const t = data.step || data.sink || data.initializer || 'Unknown';
+            const t = data.step || data.sink || 'Unknown';
             return typeof t === 'string' ? t : JSON.stringify(t);
         },
 
         getComponentTypeColor(type) {
-            if (type === 'step') return '#9c27b0';
-            if (type === 'sink') return 'var(--success-color)';
-            return 'var(--nasa-blue)';
+            return type === 'step' ? '#9c27b0' : 'var(--success-color)';
         },
 
         getComponentModifiers(data) {
@@ -316,6 +299,7 @@ function pipelineDetails(pipelineId) {
                 if (val) modifiers.push({ label: label, value: typeof val === 'string' ? val : (val.type || JSON.stringify(val)) });
             };
             
+            addMod('Each', data.each);
             addMod('Wrapper', data.executionWrapper);
             addMod('Error Handler', data.errorHandler);
             addMod('Condition', data.condition);
@@ -330,8 +314,7 @@ function pipelineDetails(pipelineId) {
 
         getNodeErrorMetric(node) {
             if (!node || !node.data || !node.data.metrics) return null;
-            const prefix = node.type === 'init' ? 'pipeline.initialization' : `pipeline.${node.type}`;
-            return node.data.metrics[`${prefix}.error.total`] || null;
+            return node.data.metrics[`pipeline.${node.type}.error.total`] || null;
         },
 
         getRawJson(data) {

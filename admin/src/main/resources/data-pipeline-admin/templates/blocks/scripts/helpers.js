@@ -33,7 +33,6 @@ function getSuccessRateClass(rate) {
 
 function findNodeInData(data, id, type) {
     if (!data) return null;
-    if (type === 'init' && data.init) return { name: data.init.id || 'Initializer', type: 'init', data: data.init };
     if (type === 'step' && data.steps) {
         const step = data.steps.find(s => s.id === id);
         if (step) return { name: step.id, type: 'step', data: step };
@@ -49,7 +48,7 @@ function computeBreakdowns(metric, tagKey) {
     if (!metric || !metric.values || Object.keys(metric.values).length === 0) return [];
     
     const groups = new Map();
-    const ignoredTags = new Set(['pipeline', 'step', 'sink', 'initializer', 'component.family', tagKey]);
+    const ignoredTags = new Set(['pipeline', 'step', 'sink', 'component.family', tagKey]);
 
     Object.entries(metric.values).forEach(([idStr, rawValue]) => {
         const val = Number(rawValue) || 0;

@@ -14,7 +14,7 @@ import java.util.Optional;
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
-public class SinkBuilder extends ComponentBuilder<Object, Object, SinkDescriptor, SinkConfig>
+public class SinkBuilder extends ComponentBuilder<Object, SinkDescriptor, SinkConfig>
 {
     private String id;
     private Sink sink;
@@ -101,7 +101,7 @@ public class SinkBuilder extends ComponentBuilder<Object, Object, SinkDescriptor
         Optional<SinkConfig> config;
         if (this.sink instanceof SinkRunner sinkRunner)
         {
-            CompiledMethod<SinkConfig, Object, Object> compiled = this.compiler.compile(sinkRunner.target());
+            CompiledMethod<SinkConfig, Object> compiled = this.compiler.compile(sinkRunner.target());
             sinkRunner.build(compiled);
             config = Optional.of(compiled.config());
         }

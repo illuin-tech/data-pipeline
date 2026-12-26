@@ -311,17 +311,6 @@ public void doStuff(Results results)
 }
 ```
 
-### `@Payload`
-
-The pipeline's payload can be passed as argument with the `@Payload` annotation, 💡 more information on payloads [in the initializer section](/doc/initializers.md).
-
-If the requested and actual types do not match, an `IllegalArgumentException` will be thrown at execution time.
-
-```java
-@SinkConfig
-public void doStuff(@Payload MyPayload payload) { /**/ }
-```
-
 ### `PipelineTag`
 
 The `PipelineTag` can be passed as argument, they are mapped by type so no specific annotation is required.
@@ -350,7 +339,7 @@ The `ComponentTag` can be passed as argument, they are mapped by type so no spec
 Component tags are generated at the start of each component run and contain the following properties:
 * a `uid` as generated [by the `UIDGenerator`](/doc/modifiers_and_hooks.md#uid-generators)
 * an `id` name as defined [by its configuration](#configuration)
-* a `family` name depending on the type of component (`INITIALIZER`, `STEP` or `SINK`)
+* a `family` name depending on the type of component (`STEP` or `SINK`)
 * a `pipelineTag` reference to [current pipeline's `PipelineTag`](#pipelinetag)
 
 ```java
@@ -374,7 +363,6 @@ The `Output` can be mapped by type, it gives you access to the pipeline run's ou
 public void doStuff(Output output)
 {
     //output.tag()
-    //output.payload()
     //output.results()
 }
 ```

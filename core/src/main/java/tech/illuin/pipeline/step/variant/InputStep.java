@@ -11,11 +11,11 @@ import tech.illuin.pipeline.step.result.ResultView;
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
 @FunctionalInterface
-public interface InputStep<I> extends Step<Indexable, I>
+public interface InputStep<I> extends Step<I>
 {
     Result execute(I input, ResultView results, Context context) throws Exception;
 
-    default Result execute(Indexable object, I input, Object payload, ResultView results, LocalContext context) throws Exception
+    default Result execute(Indexable object, I input, ResultView results, LocalContext context) throws Exception
     {
         return this.execute(input, results, context);
     }

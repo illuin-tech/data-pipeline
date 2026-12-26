@@ -10,28 +10,28 @@ import tech.illuin.pipeline.close.OnCloseHandler;
 import tech.illuin.pipeline.execution.error.PipelineErrorHandler;
 import tech.illuin.pipeline.execution.phase.PipelinePhaseTest.Counters;
 import tech.illuin.pipeline.generic.pipeline.TestResult;
-import tech.illuin.pipeline.input.indexer.Indexable;
-import tech.illuin.pipeline.input.initializer.builder.InitializerDescriptor;
 import tech.illuin.pipeline.observer.PipelineTest.StepWithDescription.MyStepDescription;
 import tech.illuin.pipeline.observer.descriptor.DescriptionNotAvailableException;
 import tech.illuin.pipeline.observer.descriptor.describable.Describable;
 import tech.illuin.pipeline.observer.descriptor.describable.Description;
 import tech.illuin.pipeline.observer.descriptor.model.PipelineDescription;
+import tech.illuin.pipeline.observer.descriptor.model.StepDescription;
 import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.output.PipelineTag;
-import tech.illuin.pipeline.sink.Sink;
 import tech.illuin.pipeline.sink.builder.SinkDescriptor;
 import tech.illuin.pipeline.step.Step;
+import tech.illuin.pipeline.step.annotation.PipelineStepAnnotationTest.TestObject;
 import tech.illuin.pipeline.step.annotation.StepConfig;
 import tech.illuin.pipeline.step.builder.StepDescriptor;
 import tech.illuin.pipeline.step.result.Result;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static tech.illuin.pipeline.execution.phase.PipelinePhaseTest.createPipeline;
 import static tech.illuin.pipeline.metering.MeterRegistryKey.PIPELINE_RUN_SUCCESS_KEY;
-import static tech.illuin.pipeline.step.annotation.PipelineStepAnnotationTest.createPipeline_latest;
+import static tech.illuin.pipeline.step.annotation.PipelineStepAnnotationTest.*;
 import static tech.illuin.pipeline.step.execution.evaluator.ResultEvaluator.ALWAYS_CONTINUE;
 
 public class PipelineTest
@@ -58,12 +58,6 @@ public class PipelineTest
             counter.count(),
             description.metrics().get(PIPELINE_RUN_SUCCESS_KEY.id()).values().get(counter.getId()).doubleValue()
         );
-
-        Assertions.assertEquals("anonymous-init", description.init().id());
-        String initializerDesc = Assertions.assertInstanceOf(String.class, description.init().initializer());
-        Assertions.assertTrue(initializerDesc.startsWith("tech.illuin.pipeline.builder.SimplePipelineBuilder$$Lambda"));
-        String initializerErrorHandlerDesc = Assertions.assertInstanceOf(String.class, description.init().errorHandler());
-        Assertions.assertTrue(initializerErrorHandlerDesc.startsWith("tech.illuin.pipeline.input.initializer.execution.error.InitializerErrorHandler$$Lambda"));
 
         Assertions.assertEquals(3, description.steps().size());
         String stepDesc = Assertions.assertInstanceOf(String.class, description.steps().get(0).step());
@@ -95,7 +89,6 @@ public class PipelineTest
     {
         Pipeline<String> pipeline = (input, ctx) -> new Output(
             new PipelineTag("abc", "def", "ghi"),
-            null,
             ctx
         );
 
@@ -142,6 +135,24 @@ public class PipelineTest
     }
 
     @Test
+    public void test__shouldDescribeWhatAStepRunsOver()
+    {
+        String type = TestObject.class.getName();
+        String namedType = TestResult.class.getName();
+
+        Assertions.assertEquals(Arrays.asList(null, type), describeEach(createPipeline_each("each-describe")));
+        Assertions.assertEquals(List.of("@Latest " + type), describeEach(createPipeline_eachLatest("each-latest-describe")));
+        Assertions.assertEquals(Arrays.asList(null, null, "@Current(name = \"annotation-named\") " + namedType), describeEach(createPipeline_eachNamed("each-named-describe")));
+    }
+
+    private static List<String> describeEach(Pipeline<?> pipeline)
+    {
+        PipelineDescription description = Assertions.assertDoesNotThrow(pipeline::describe);
+        Assertions.assertDoesNotThrow(pipeline::close);
+        return description.steps().stream().map(StepDescription::each).toList();
+    }
+
+    @Test
     public void test__shouldDescribePipelineWithDynamicTags()
     {
         var meterRegistry = new SimpleMeterRegistry();
@@ -151,7 +162,7 @@ public class PipelineTest
                     metricTags.put("bu", input);
                 }
             })
-            .registerStep((Step<Indexable, String>) (obj, input, payload, results, context) -> new TestResult("tag-res", "done"))
+            .registerStep((Step<String>) (obj, input, results, context) -> new TestResult("tag-res", "done"))
             .registerSink((results, context) -> {})
             .addObservabilityComponent(meterRegistry)
             .build();
@@ -196,7 +207,7 @@ public class PipelineTest
             .setTagResolver((metricTags, input, context) -> {
                 metricTags.put("bu", String.valueOf(input));
             })
-            .registerStep((Step<Indexable, Integer>) (obj, input, payload, results, context) -> new TestResult("res", "ok"))
+            .registerStep((Step<Integer>) (obj, input, results, context) -> new TestResult("res", "ok"))
             .addObservabilityComponent(meterRegistry)
             .build();
 
@@ -231,8 +242,7 @@ public class PipelineTest
         @Override
         public <I> void init(
             String id,
-            InitializerDescriptor<I> initializer,
-            List<StepDescriptor<Indexable, I>> steps,
+            List<StepDescriptor<I>> steps,
             List<SinkDescriptor> sinks,
             PipelineErrorHandler errorHandler,
             List<OnCloseHandler> onCloseHandlers,

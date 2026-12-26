@@ -58,13 +58,13 @@ A typical `PipelineTag` may look like this:
 }
 ```
 
-They can be injected in `Initializer`, `Step` and `Sink` functions by type as described in their respective documentation.
+They can be injected in `Step` and `Sink` functions by type as described in their respective documentation.
 
 ### `ComponentTag`
 
 The `ComponentTag` is generated at the start of each component run (step, sink, etc.), containing:
 * a component `id` (as determined by the component's `id`)
-* a component `family` depending on the type of component (`INITIALIZER`, `STEP` or `SINK`)
+* a component `family` depending on the type of component (`STEP` or `SINK`)
 * a run unique `uid` (as [determined by the `UIDGenerator`](/doc/modifiers_and_hooks.md#uid-generators))
 * a run `pipelineTag` reference to current pipeline's `PipelineTag`
 
@@ -83,7 +83,7 @@ A typical `ComponentTag` may look like this:
 }
 ```
 
-They can be injected in `Initializer`, `Step` and `Sink` functions by type as described in their respective documentation.
+They can be injected in `Step` and `Sink` functions by type as described in their respective documentation.
 
 ## Result Container
 
@@ -99,6 +99,39 @@ They come with a variety of methods for accessing results, allowing for differen
   * `latest` covers both the current execution scope and results supplied via [pipeline inheritance](#pipeline-inheritance-and-result-continuity)
 
 ![](resources/result-data-model-scopes.jpg)
+
+When several results match and you ask for a single one, you get the most recent of them, or the last one registered if they were created at the same instant.
+
+### Versions of a Result
+
+Some results stand for a thing that several steps work on, like an invoice whose total is only known once its lines have been checked.
+When such a result implements `Indexable`, its `uid` tells which thing it is about:
+
+```java
+public record Invoice(
+    String uid,
+    BigDecimal total
+) implements Indexable, Result {}
+```
+
+If a later step returns an `Invoice` with the same `uid`, it is a new version of that invoice, and both the `current` and `latest` scopes will only have this one to offer:
+
+```java
+public class ReportStep
+{
+    //one element per invoice, each in its most recent version
+    @StepConfig
+    public Report doStuff(@Current Stream<Invoice> invoices) {}
+}
+```
+
+There are a few things to keep in mind:
+* nothing is lost, `results.stream()` goes through the whole history, previous versions included
+* a `uid` only counts within the type that declares it: an `Invoice` and a `Customer` can share one without getting in each other's way
+* if `Invoice` is an interface that extends `Indexable`, all of its implementations are versions of the same thing: a `SignedInvoice` replaces the `DraftInvoice` it was made from
+* results without a `uid` never replace one another, a `Stream` has them all
+
+> 💡 If you register a result by hand, the `resultUid` of its `ResultDescriptor` does the same for a type which isn't `Indexable`.
 
 Examples can be found in the documentation:
 * for steps: [type-binding](/doc/steps.md#by-type) and [name-binding](/doc/steps.md#by-name), each with [@Current](/doc/steps.md#current) and [@Latest](/doc/steps.md#latest) variants, `Optional` and `Stream` variants
@@ -117,5 +150,5 @@ Setting it up is done the following way:
 ```java
 var firstOutput = firstPipeline.run("some-input");
 
-otherPipeline.run("other-input", new SimpleContext<>(firstOutput));
+otherPipeline.run("other-input", new SimpleContext(firstOutput));
 ```

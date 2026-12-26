@@ -3,14 +3,10 @@ package tech.illuin.pipeline.step;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import tech.illuin.pipeline.Pipeline;
-import tech.illuin.pipeline.context.LocalContext;
-import tech.illuin.pipeline.generic.TestFactory;
 import tech.illuin.pipeline.generic.model.A;
 import tech.illuin.pipeline.generic.pipeline.TestResult;
-import tech.illuin.pipeline.generic.pipeline.step.TestStep;
-import tech.illuin.pipeline.input.indexer.MultiIndexer;
-import tech.illuin.pipeline.input.indexer.SingleIndexer;
-import tech.illuin.pipeline.input.uid_generator.UIDGenerator;
+import tech.illuin.pipeline.generic.pipeline.step.TestEachStep;
+import tech.illuin.pipeline.generic.pipeline.step.TestLoader;
 import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.step.execution.evaluator.ResultEvaluator;
 import tech.illuin.pipeline.step.result.Result;
@@ -41,10 +37,10 @@ public class PinTest
         Output output = Assertions.assertDoesNotThrow(() -> pipeline.run());
         Assertions.assertDoesNotThrow(pipeline::close);
 
-        Assertions.assertIterableEquals(tags, getResultTypes(output, output.payload(A.class)));
+        Assertions.assertIterableEquals(tags, getResultTypes(output, output.results().current(A.class).orElseThrow()));
 
-        Assertions.assertEquals(1, output.results().size());
-        Assertions.assertEquals(resultCount, output.results().current().count());
+        Assertions.assertEquals(2, output.results().size());
+        Assertions.assertEquals(resultCount, output.results().current().filter(TestResult.class::isInstance).count());
 
         Assertions.assertTrue(predicate4.test(output.results().current("3")));
         Assertions.assertTrue(output.results().current("error").isPresent());
@@ -52,25 +48,21 @@ public class PinTest
 
     public static Pipeline<Void> createErrorHandledWithPinnedPipeline(ResultEvaluator evaluator)
     {
-        return Pipeline.of("test-error-handled-with-pinned", (Void input, LocalContext context, UIDGenerator generator) -> TestFactory.initializer(input, context, generator))
-           .registerIndexer(SingleIndexer.auto())
-           .registerIndexer((MultiIndexer<A>) A::bs)
+        return Pipeline.<Void>of("test-error-handled-with-pinned")
+           .registerStep(new TestLoader("b1", "b2"))
            .registerStep(builder -> builder
-               .step(new TestStep<>("1", "ok"))
+               .step(new TestEachStep.OfA("1", "ok"))
                .withId("step-1")
-               .withCondition(A.class)
            )
            .registerStep(builder -> builder
-               .step(new TestStep<>("2", b -> { throw new RuntimeException("Some error"); }))
+               .step(new TestEachStep.OfA("2", b -> { throw new RuntimeException("Some error"); }))
                .withId("step-2")
-               .withErrorHandler((ex, in, payload, res, ctx) -> new TestResult("error", "ko"))
+               .withErrorHandler((ex, in, res, ctx) -> new TestResult("error", "ko"))
                .withEvaluation(evaluator)
-               .withCondition(A.class)
            )
            .registerStep(builder -> builder
-               .step(new TestStep<>("3", "ok"))
+               .step(new TestEachStep.OfA("3", "ok"))
                .withId("step-3")
-               .withCondition(A.class)
                .setPinned(true)
            )
            .build()

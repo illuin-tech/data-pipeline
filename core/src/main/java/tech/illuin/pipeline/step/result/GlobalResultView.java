@@ -10,12 +10,10 @@ import java.util.stream.Stream;
  */
 public final class GlobalResultView implements ResultView
 {
-    private final String uid;
     private final ResultContainer container;
 
-    GlobalResultView(String uid, ResultContainer container)
+    GlobalResultView(ResultContainer container)
     {
-        this.uid = uid;
         this.container = container;
     }
 
@@ -35,12 +33,6 @@ public final class GlobalResultView implements ResultView
     public Instant currentStart()
     {
         return this.container.createdAt();
-    }
-
-    @Override
-    public ScopedResults self()
-    {
-        return new ScopedResults(this.uid, this.container);
     }
 
     public ScopedResults of(Indexable indexable)

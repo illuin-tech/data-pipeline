@@ -4,6 +4,9 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
+import java.lang.reflect.TypeVariable;
+import java.lang.reflect.WildcardType;
+import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -98,12 +101,24 @@ public final class Reflection
         return PRIMITIVE_MAP.get(primitiveType);
     }
 
-    private static Optional<Class<?>> asClass(Type type)
+    /**
+     * @return the type an Optional or a Collection holds, or else the type itself
+     */
+    public static Type getElementType(Type type)
     {
-        if (type instanceof Class<?> c)
-            return Optional.of(c);
-        if (type instanceof ParameterizedType p)
-            return asClass(p.getRawType());
-        return Optional.empty();
+        if (type instanceof ParameterizedType p && p.getRawType() instanceof Class<?> raw && (raw == Optional.class || Collection.class.isAssignableFrom(raw)))
+            return p.getActualTypeArguments()[0];
+        return type;
+    }
+
+    public static Optional<Class<?>> asClass(Type type)
+    {
+        return switch (type) {
+            case Class<?> c -> Optional.of(c);
+            case ParameterizedType p -> asClass(p.getRawType());
+            case WildcardType w -> asClass(w.getUpperBounds()[0]);
+            case TypeVariable<?> v -> asClass(v.getBounds()[0]);
+            default -> Optional.empty();
+        };
     }
 }

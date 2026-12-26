@@ -3,8 +3,10 @@ package tech.illuin.pipeline.step.annotation.step;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tech.illuin.pipeline.annotation.Current;
+import tech.illuin.pipeline.annotation.Each;
 import tech.illuin.pipeline.annotation.Input;
 import tech.illuin.pipeline.generic.pipeline.TestResult;
+import tech.illuin.pipeline.step.annotation.PipelineStepAnnotationTest.TestObject;
 import tech.illuin.pipeline.step.annotation.StepConfig;
 import tech.illuin.pipeline.step.result.Result;
 
@@ -37,10 +39,10 @@ public class StepWithInputAndCurrentStream<T>
         }
     }
 
-    public static class Self<T>
+    public static class ForEach<T>
     {
         @StepConfig(id = "step-with_input+current-stream")
-        public Result execute(@Input T data, @Current(self = true) Stream<TestResult> result)
+        public Result execute(@Input T data, @Each TestObject object, @Current Stream<TestResult> result)
         {
             String statuses = result.map(TestResult::status).collect(Collectors.joining("+"));
             logger.info("input: {} currents: {}", data, statuses);

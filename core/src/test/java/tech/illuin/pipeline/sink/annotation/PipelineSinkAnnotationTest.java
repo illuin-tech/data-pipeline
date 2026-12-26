@@ -4,9 +4,6 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import tech.illuin.pipeline.Pipeline;
 import tech.illuin.pipeline.PipelineException;
-import tech.illuin.pipeline.input.indexer.Indexable;
-import tech.illuin.pipeline.input.indexer.SingleIndexer;
-import tech.illuin.pipeline.input.initializer.Initializer;
 import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.sink.Sink;
 import tech.illuin.pipeline.sink.annotation.sink.*;
@@ -82,27 +79,15 @@ public class PipelineSinkAnnotationTest
     }
 
     @Test
-    public void testPipeline__shouldCompile_payload()
-    {
-        StringCollector collector = new StringCollector();
-        Pipeline<String> pipeline = Assertions.assertDoesNotThrow(() -> createPipeline_payload("test-payload", collector));
-
-        Output output = Assertions.assertDoesNotThrow(() -> pipeline.run("input"));
-        Assertions.assertDoesNotThrow(pipeline::close);
-
-        Assertions.assertEquals(output.payload(TestPayload.class).object().uid(), collector.get());
-    }
-
-    @Test
     public void testPipeline__shouldCompile_output()
     {
         StringCollector collector = new StringCollector();
-        Pipeline<String> pipeline = Assertions.assertDoesNotThrow(() -> createPipeline_output("test-output", collector));
+        Pipeline<Object> pipeline = Assertions.assertDoesNotThrow(() -> createPipeline_output("test-output", collector));
 
         Output output = Assertions.assertDoesNotThrow(() -> pipeline.run("input"));
         Assertions.assertDoesNotThrow(pipeline::close);
 
-        Assertions.assertEquals(output.payload(TestPayload.class).object().uid(), collector.get());
+        Assertions.assertEquals(output.tag().uid(), collector.get());
     }
 
     @Test
@@ -423,18 +408,9 @@ public class PipelineSinkAnnotationTest
             .build();
     }
 
-    public static Pipeline<String> createPipeline_payload(String name, StringCollector collector)
+    public static Pipeline<Object> createPipeline_output(String name, StringCollector collector)
     {
-        return Pipeline.of(name, (Initializer<String>) (input, context, generator) -> new TestPayload(new TestObject(generator.generate())))
-            .registerIndexer((SingleIndexer<TestPayload>) TestPayload::object)
-            .registerSink(new SinkWithPayload(collector))
-            .build();
-    }
-
-    public static Pipeline<String> createPipeline_output(String name, StringCollector collector)
-    {
-        return Pipeline.of(name, (Initializer<String>) (input, context, generator) -> new TestPayload(new TestObject(generator.generate())))
-            .registerIndexer((SingleIndexer<TestPayload>) TestPayload::object)
+        return Pipeline.of(name)
             .registerSink(new SinkWithOutput(collector))
             .build();
     }
@@ -631,11 +607,4 @@ public class PipelineSinkAnnotationTest
         }
     }
 
-    public record TestPayload(
-        TestObject object
-    ) {}
-
-    public record TestObject(
-        String uid
-    ) implements Indexable {}
 }

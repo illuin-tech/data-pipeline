@@ -15,21 +15,21 @@ import static tech.illuin.pipeline.execution.error.PipelineErrorHandler.throwUnl
 @FunctionalInterface
 public interface StepErrorHandler
 {
-    Result handle(Exception exception, Object input, Object payload, Results results, LocalContext context) throws Exception;
+    Result handle(Exception exception, Object input, Results results, LocalContext context) throws Exception;
 
-    StepErrorHandler RETHROW_ALL = (Exception ex, Object input, Object payload, Results results, LocalContext ctx) -> {
+    StepErrorHandler RETHROW_ALL = (Exception ex, Object input, Results results, LocalContext ctx) -> {
         throw ex;
     };
 
     @SuppressWarnings("IllegalCatch")
     default StepErrorHandler andThen(StepErrorHandler nextErrorHandler)
     {
-        return (Exception exception, Object input, Object payload, Results results, LocalContext context) -> {
+        return (Exception exception, Object input, Results results, LocalContext context) -> {
             try {
-                return this.handle(exception, input, payload, results, context);
+                return this.handle(exception, input, results, context);
             }
             catch (Exception e) {
-                return nextErrorHandler.handle(e, input, payload, results, context);
+                return nextErrorHandler.handle(e, input, results, context);
             }
         };
     }
@@ -42,9 +42,9 @@ public interface StepErrorHandler
 
     static StepErrorHandler rethrowAllExcept(StepErrorHandler wrapper, Collection<Class<? extends Throwable>> except)
     {
-        return (ex, in, payload, res, ctx) -> {
+        return (ex, in, res, ctx) -> {
             throwUnlessExcepted(ex, except);
-            return wrapper.handle(ex, in, payload, res, ctx);
+            return wrapper.handle(ex, in, res, ctx);
         };
     }
 }

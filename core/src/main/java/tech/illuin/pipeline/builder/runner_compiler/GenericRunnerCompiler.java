@@ -15,20 +15,20 @@ import java.util.List;
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
-public class GenericRunnerCompiler<C extends Annotation, T, I> implements RunnerCompiler<C, T, I>
+public class GenericRunnerCompiler<C extends Annotation, I> implements RunnerCompiler<C, I>
 {
     private final Class<C> configType;
-    private final MethodArgumentResolver<T, I> argumentResolver;
+    private final MethodArgumentResolver<I> argumentResolver;
     private final MethodValidator methodValidator;
 
     private static final Logger logger = LoggerFactory.getLogger(GenericRunnerCompiler.class);
 
-    public GenericRunnerCompiler(Class<C> configType, MethodArgumentResolver<T, I> argumentResolver)
+    public GenericRunnerCompiler(Class<C> configType, MethodArgumentResolver<I> argumentResolver)
     {
         this(configType, argumentResolver, MethodValidator.any());
     }
 
-    public GenericRunnerCompiler(Class<C> configType, MethodArgumentResolver<T, I> argumentResolver, MethodValidator methodValidator)
+    public GenericRunnerCompiler(Class<C> configType, MethodArgumentResolver<I> argumentResolver, MethodValidator methodValidator)
     {
         this.configType = configType;
         this.argumentResolver = argumentResolver;
@@ -36,7 +36,7 @@ public class GenericRunnerCompiler<C extends Annotation, T, I> implements Runner
     }
 
     @Override
-    public CompiledMethod<C, T, I> compile(Object target)
+    public CompiledMethod<C, I> compile(Object target)
     {
         logger.trace("{}: Compiling runner-based {} with target type {}", this.configType.getSimpleName(), this, target.getClass().getName());
 
@@ -72,13 +72,13 @@ public class GenericRunnerCompiler<C extends Annotation, T, I> implements Runner
         return candidates;
     }
 
-    private List<MethodArgumentMapper<T, I>> compileArguments(MethodCandidate<C> candidate)
+    private List<MethodArgumentMapper<I>> compileArguments(MethodCandidate<C> candidate)
     {
-        List<MethodArgumentMapper<T, I>> mappers = new ArrayList<>();
+        List<MethodArgumentMapper<I>> mappers = new ArrayList<>();
         Parameter[] parameters = candidate.method().getParameters();
         for (Parameter parameter : parameters)
         {
-            MethodArgumentMapper<T, I> mapper = this.argumentResolver.resolveMapper(parameter);
+            MethodArgumentMapper<I> mapper = this.argumentResolver.resolveMapper(parameter);
             mappers.add(mapper);
         }
         return mappers;

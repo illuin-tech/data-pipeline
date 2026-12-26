@@ -195,7 +195,8 @@ If the argument annotated is a `Result` subtype, the pipeline will attempt to re
 
 If the annotation is put on a non-Result argument type, the pipeline will throw an `IllegalStateException` at build time.
 
-If no "current result" can be found for that type, a `NoSuchElementException` will be thrown at execution time.
+If no "current result" can be found for that type, the sink will be skipped and the pipeline will go on without it.
+With `@Current(required = true)`, a `NoSuchElementException` will be thrown at execution time instead.
 
 ```java
 @SinkConfig
@@ -217,7 +218,8 @@ This can be most helpful in cases where you want to standardize `Result` types a
 
 If the annotation is put on a non-Result argument type, the pipeline will throw an `IllegalStateException` at build time.
 
-If no "current result" can be found for that name, a `NoSuchElementException` will be thrown at execution time.
+If no "current result" can be found for that name, the sink will be skipped and the pipeline will go on without it.
+With `@Current(name = "my_name", required = true)`, a `NoSuchElementException` will be thrown at execution time instead.
 
 If a "current result" can be found for that name, but the match has a type mismatch, an `IllegalArgumentException` will be thrown at execution time.
 
@@ -244,7 +246,8 @@ If the argument annotated is a `Result` subtype, the pipeline will attempt to re
 
 If the annotation is put on a non-Result argument type, the pipeline will throw an `IllegalStateException` at build time.
 
-If no "latest result" can be found for that type, a `NoSuchElementException` will be thrown at execution time.
+If no "latest result" can be found for that type, the sink will be skipped and the pipeline will go on without it.
+With `@Latest(required = true)`, a `NoSuchElementException` will be thrown at execution time instead.
 
 ```java
 @SinkConfig
@@ -266,7 +269,8 @@ This can be most helpful in cases where you want to standardize `Result` types a
 
 If the annotation is put on a non-Result argument type, the pipeline will throw an `IllegalStateException` at build time.
 
-If no "latest result" can be found for that name, a `NoSuchElementException` will be thrown at execution time.
+If no "latest result" can be found for that name, the sink will be skipped and the pipeline will go on without it.
+With `@Latest(name = "my_name", required = true)`, a `NoSuchElementException` will be thrown at execution time instead.
 
 If a "latest result" can be found for that name, but the match has a type mismatch, an `IllegalArgumentException` will be thrown at execution time.
 

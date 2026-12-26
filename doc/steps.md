@@ -642,7 +642,7 @@ Pipeline<Query> pipeline = Pipeline.<Query>of("library")
 > To limit all of them together, have a pool of threads as the [executor of the pipeline](/doc/pipelines.md#executor): the runs share it, each one only has its own thread next to it.
 
 Before marking a step as parallel, there are a few things to check:
-* it is thread-safe, as all runs share the same instance
+* it is thread-safe, as all runs share the same instance, and so are its [modifiers](#function-modifiers)
 * it doesn't rely on something that is bound to the calling thread, such as a transaction, as most runs are on other threads
 * its runs don't depend on one another, as what they return is only registered once they are all over
 

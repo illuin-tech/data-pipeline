@@ -26,12 +26,6 @@ record ItemResultView(
     }
 
     @Override
-    public ScopedResults self()
-    {
-        return this.of(this.item);
-    }
-
-    @Override
     public ScopedResults of(Indexable indexable)
     {
         return this.of(indexable.uid());

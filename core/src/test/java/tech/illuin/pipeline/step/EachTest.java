@@ -67,8 +67,8 @@ public class EachTest
         );
 
         Assertions.assertEquals(List.of(
-            "a2: current=[T, a2] history=[T, a1, a2] self=[a2] other=[b2]",
-            "b2: current=[T, b2] history=[T, b1, b2] self=[b2] other=[a2]"
+            "a2: current=[T, a2] history=[T, a1, a2] other=[b2]",
+            "b2: current=[T, b2] history=[T, b1, b2] other=[a2]"
         ), reader.reads);
     }
 
@@ -469,7 +469,6 @@ public class EachTest
             this.reads.add(
                 print(product) + ": current=" + print(results.current())
                 + " history=" + print(results.stream())
-                + " self=" + print(results.self().stream())
                 + " other=" + print(results.of(product.uid().equals("a") ? "b" : "a").stream())
             );
             return MultiResult.empty();

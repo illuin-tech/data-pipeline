@@ -9,15 +9,15 @@ import static tech.illuin.pipeline.step.execution.evaluator.StrategyBehaviour.*;
  */
 public enum StepStrategy
 {
-    /* Keep current object in the pool, continue processing */
+    /* Keep the current item, continue processing */
     CONTINUE(REGISTER_RESULT),
-    /* Keep current object in the pool, ignore the result, continue processing */
+    /* Keep the current item, ignore the result, continue processing */
     SKIP,
-    /* Discard all objects from the pool, remaining pinned steps are executed */
+    /* Discard all items, remaining pinned steps are executed */
     STOP(REGISTER_RESULT, DISCARD_ALL, STOP_CURRENT),
-    /* Discard current object from the pool, continue processing */
+    /* Discard the current item, continue processing */
     DISCARD_AND_CONTINUE(REGISTER_RESULT, DISCARD_CURRENT),
-    /* Discard all objects from the pool, stop processing immediately */
+    /* Discard all items, stop processing immediately */
     ABORT(REGISTER_RESULT, STOP_ALL),
     /* Exits the pipeline without running remaining steps and sinks */
     EXIT(REGISTER_RESULT, EXIT_PIPELINE),

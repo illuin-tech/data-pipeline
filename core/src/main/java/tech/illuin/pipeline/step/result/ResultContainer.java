@@ -61,7 +61,8 @@ public class ResultContainer implements Results
         Set<ResultDescriptor<?>> missing = Collections.newSetFromMap(new IdentityHashMap<>());
         view.descriptors().stream().filter(rd -> !known.contains(rd)).forEach(missing::add);
 
-        view.self().container().registrations.stream()
+        /* A scope of the view leads to its container, whichever the uid */
+        view.of("").container().registrations.stream()
             .filter(registration -> missing.contains(registration.descriptor()))
             .forEach(this::register)
         ;
@@ -116,7 +117,7 @@ public class ResultContainer implements Results
     }
 
     /**
-     * @return the object itself and, for an {@link Item}, what it was produced from at any level
+     * @return the argument itself and, for an {@link Item}, what it was produced from at any level
      */
     public Set<? extends Indexable> lineage(Indexable indexed)
     {
@@ -159,12 +160,7 @@ public class ResultContainer implements Results
     {
         if (indexable instanceof Item item)
             return new ItemResultView(item, this);
-        return new GlobalResultView(indexable.uid(), this);
-    }
-
-    public ResultView view(String uid)
-    {
-        return new GlobalResultView(uid, this);
+        return new GlobalResultView(this);
     }
 
     public Results of(Indexable indexable)

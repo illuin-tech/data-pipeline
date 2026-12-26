@@ -175,7 +175,7 @@ public class ResultTest
 
         assertPicked(2, container);
         assertPicked(2, container.of("a"));
-        assertPicked(2, container.view("a"));
+        assertPicked(2, container.view(() -> "a"));
     }
 
     @Test
@@ -185,7 +185,7 @@ public class ResultTest
         registerAcrossObjects(container, container.createdAt().plusSeconds(1));
 
         assertPicked(3, container);
-        assertPicked(3, container.view("a"));
+        assertPicked(3, container.view(() -> "a"));
         assertPicked(1, container.of("a"));
     }
 
@@ -198,7 +198,7 @@ public class ResultTest
         copy.register(container);
 
         assertPicked(3, copy);
-        assertPicked(3, copy.view("a"));
+        assertPicked(3, copy.view(() -> "a"));
         assertPicked(1, copy.of("a"));
     }
 

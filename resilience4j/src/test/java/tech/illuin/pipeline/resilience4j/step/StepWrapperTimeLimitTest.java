@@ -52,7 +52,7 @@ public class StepWrapperTimeLimitTest
         Assertions.assertTrue(output.results().current("3").isPresent());
     }
 
-    public static Pipeline<?> createTimeoutPipeline(StepAssembler<?, Object> timeLimitedAssembler)
+    public static Pipeline<?> createTimeoutPipeline(StepAssembler<Object> timeLimitedAssembler)
     {
         return Pipeline.of("test-error-timelimit")
             .registerStep(new TestStep<>("1", "ok"))
@@ -62,7 +62,7 @@ public class StepWrapperTimeLimitTest
         ;
     }
 
-    public static void addTimeLimitedStep(StepBuilder<?, ?> builder)
+    public static void addTimeLimitedStep(StepBuilder<?> builder)
     {
         builder
             .step(new TestStep<>("2", b -> {
@@ -76,7 +76,7 @@ public class StepWrapperTimeLimitTest
         ;
     }
 
-    public static void addTimeLimitedStepWithErrorHandler(StepBuilder<?, ?> builder)
+    public static void addTimeLimitedStepWithErrorHandler(StepBuilder<?> builder)
     {
         addTimeLimitedStep(builder);
         builder.withErrorHandler((exception, input, results, context) -> new TestResult("timed-out", "ko"));

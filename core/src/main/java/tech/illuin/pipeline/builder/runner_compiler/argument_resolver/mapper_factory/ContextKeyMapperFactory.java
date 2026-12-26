@@ -10,7 +10,7 @@ import java.util.Optional;
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
-public class ContextKeyMapperFactory<T, I> implements MethodArgumentMapperFactory<T, I>
+public class ContextKeyMapperFactory<I> implements MethodArgumentMapperFactory<I>
 {
     @Override
     public boolean canHandle(Annotation category, Class<?> parameterType)
@@ -19,7 +19,7 @@ public class ContextKeyMapperFactory<T, I> implements MethodArgumentMapperFactor
     }
 
     @Override
-    public MethodArgumentMapper<T, I> produce(Annotation category, Parameter parameter)
+    public MethodArgumentMapper<I> produce(Annotation category, Parameter parameter)
     {
         Context context = (Context) category;
 

@@ -10,7 +10,7 @@ import java.lang.reflect.Parameter;
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
-public class EachMapperFactory<T, I> implements MethodArgumentMapperFactory<T, I>
+public class EachMapperFactory<I> implements MethodArgumentMapperFactory<I>
 {
     @Override
     public boolean canHandle(Annotation category, Class<?> parameterType)
@@ -19,7 +19,7 @@ public class EachMapperFactory<T, I> implements MethodArgumentMapperFactory<T, I
     }
 
     @Override
-    public MethodArgumentMapper<T, I> produce(Annotation category, Parameter parameter)
+    public MethodArgumentMapper<I> produce(Annotation category, Parameter parameter)
     {
         if (!Result.class.isAssignableFrom(parameter.getType()))
             throw new IllegalStateException("@Each can only be assigned to a Result subtype");

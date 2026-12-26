@@ -26,11 +26,11 @@ import java.util.Optional;
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
-public class StepRunner<T extends Indexable, I> implements Step<T, I>, Describable
+public class StepRunner<I> implements Step<I>, Describable
 {
     private final Object target;
     private Method method;
-    private List<MethodArgumentMapper<T, I>> argumentMappers;
+    private List<MethodArgumentMapper<I>> argumentMappers;
 
     private static final Logger logger = LoggerFactory.getLogger(StepRunner.class);
 
@@ -42,12 +42,12 @@ public class StepRunner<T extends Indexable, I> implements Step<T, I>, Describab
     }
 
     @Override
-    public Result execute(T object, I input, ResultView results, LocalContext context) throws Exception
+    public Result execute(Indexable object, I input, ResultView results, LocalContext context) throws Exception
     {
         logger.trace("{}#{} launching step over target {}#{}", context.pipelineTag().pipeline(), context.pipelineTag().uid(), this.target.getClass().getName(), Reflection.getMethodSignature(this.method));
 
         try {
-            MethodArguments<T, I> originalArguments = new MethodArguments<>(
+            MethodArguments<I> originalArguments = new MethodArguments<>(
                 object,
                 input,
                 null,
@@ -127,7 +127,7 @@ public class StepRunner<T extends Indexable, I> implements Step<T, I>, Describab
         return this.method;
     }
 
-    public void build(CompiledMethod<StepConfig, T, I> compiled)
+    public void build(CompiledMethod<StepConfig, I> compiled)
     {
         this.method = compiled.method();
         this.argumentMappers = compiled.mappers();

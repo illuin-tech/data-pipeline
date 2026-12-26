@@ -10,17 +10,17 @@ import tech.illuin.pipeline.step.result.ResultView;
  */
 public interface RetryStepHandler extends StepHandler
 {
-    <T extends Indexable, I> void onRetry(T object, I input, ResultView view, Context context);
+    <I> void onRetry(Indexable object, I input, ResultView view, Context context);
 
     RetryStepHandler NOOP = new RetryStepHandler() {
 
         @Override
-        public <T extends Indexable, I> void onError(T object, I input, ResultView view, Context context, Exception e) {}
+        public <I> void onError(Indexable object, I input, ResultView view, Context context, Exception e) {}
 
         @Override
-        public <T extends Indexable, I> void onSuccess(T object, I input, ResultView view, Context context) {}
+        public <I> void onSuccess(Indexable object, I input, ResultView view, Context context) {}
 
         @Override
-        public <T extends Indexable, I> void onRetry(T object, I input, ResultView view, Context context) {}
+        public <I> void onRetry(Indexable object, I input, ResultView view, Context context) {}
     };
 }

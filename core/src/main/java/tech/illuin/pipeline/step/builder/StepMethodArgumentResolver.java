@@ -15,9 +15,9 @@ import java.util.stream.Stream;
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
-public class StepMethodArgumentResolver<T, I, P> implements MethodArgumentResolver<T, I>
+public class StepMethodArgumentResolver<I> implements MethodArgumentResolver<I>
 {
-    private final List<MethodArgumentMapperFactory<T, I>> factories;
+    private final List<MethodArgumentMapperFactory<I>> factories;
 
     private static final Set<Class<?>> LEGAL_ANNOTATIONS = ANNOTATIONS;
 
@@ -41,7 +41,7 @@ public class StepMethodArgumentResolver<T, I, P> implements MethodArgumentResolv
     }
 
     @Override
-    public MethodArgumentMapper<T, I> resolveMapper(Parameter parameter)
+    public MethodArgumentMapper<I> resolveMapper(Parameter parameter)
     {
         Class<?> parameterType = parameter.getType();
         List<Annotation> parameterAnnotations = Stream.of(parameter.getDeclaredAnnotations())

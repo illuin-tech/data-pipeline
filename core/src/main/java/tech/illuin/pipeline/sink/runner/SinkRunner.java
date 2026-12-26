@@ -26,7 +26,7 @@ public class SinkRunner implements Sink, Describable
 {
     private final Object target;
     private Method method;
-    private List<MethodArgumentMapper<Object, Object>> argumentMappers;
+    private List<MethodArgumentMapper<Object>> argumentMappers;
 
     private static final Logger logger = LoggerFactory.getLogger(SinkRunner.class);
 
@@ -43,7 +43,7 @@ public class SinkRunner implements Sink, Describable
         logger.trace("{}#{} launching sink over target {}#{}", context.pipelineTag().pipeline(), context.pipelineTag().uid(), this.target.getClass().getName(), Reflection.getMethodSignature(this.method));
 
         try {
-            MethodArguments<Object, Object> originalArguments = new MethodArguments<>(
+            MethodArguments<Object> originalArguments = new MethodArguments<>(
                 null,
                 context.input(),
                 output,
@@ -103,7 +103,7 @@ public class SinkRunner implements Sink, Describable
         return this.target;
     }
 
-    public void build(CompiledMethod<SinkConfig, Object, Object> compiled)
+    public void build(CompiledMethod<SinkConfig, Object> compiled)
     {
         this.method = compiled.method();
         this.argumentMappers = compiled.mappers();

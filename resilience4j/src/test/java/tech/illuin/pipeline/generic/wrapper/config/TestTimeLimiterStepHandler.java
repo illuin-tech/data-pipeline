@@ -28,14 +28,14 @@ public class TestTimeLimiterStepHandler implements TimeLimiterStepHandler
     }
 
     @Override
-    public <T extends Indexable, I> void onError(T object, I input, ResultView view, Context context, Exception e)
+    public <I> void onError(Indexable object, I input, ResultView view, Context context, Exception e)
     {
         Integer count = onErrorCounter.incrementAndGet();
         logger.info("{} onError count: {}", this.name, count);
     }
 
     @Override
-    public <T extends Indexable, I> void onSuccess(T object, I input, ResultView view, Context context)
+    public <I> void onSuccess(Indexable object, I input, ResultView view, Context context)
     {
         Integer count = onSuccessCounter.incrementAndGet();
         logger.info("{} onSuccess count: {}", this.name, count);

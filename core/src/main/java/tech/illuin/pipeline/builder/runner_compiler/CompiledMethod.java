@@ -9,8 +9,8 @@ import java.util.List;
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
-public record CompiledMethod<C extends Annotation, T, I>(
+public record CompiledMethod<C extends Annotation, I>(
     Method method,
-    List<MethodArgumentMapper<T, I>> mappers,
+    List<MethodArgumentMapper<I>> mappers,
     C config
 ) {}

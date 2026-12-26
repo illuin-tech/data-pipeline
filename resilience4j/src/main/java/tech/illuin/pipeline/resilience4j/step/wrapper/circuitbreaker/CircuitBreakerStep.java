@@ -16,15 +16,15 @@ import java.util.Map;
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
-public class CircuitBreakerStep<T extends Indexable, I> implements Step<T, I>
+public class CircuitBreakerStep<I> implements Step<I>
 {
-    private final Step<T, I> step;
+    private final Step<I> step;
     private final CircuitBreaker circuitBreaker;
     private final CircuitBreakerStepHandler handler;
 
     private static final Logger logger = LoggerFactory.getLogger(CircuitBreakerStep.class);
 
-    public CircuitBreakerStep(Step<T, I> step, CircuitBreaker circuitBreaker, CircuitBreakerStepHandler handler)
+    public CircuitBreakerStep(Step<I> step, CircuitBreaker circuitBreaker, CircuitBreakerStepHandler handler)
     {
         this.step = step;
         this.circuitBreaker = circuitBreaker;
@@ -33,7 +33,7 @@ public class CircuitBreakerStep<T extends Indexable, I> implements Step<T, I>
 
     @Override
     @SuppressWarnings("IllegalCatch")
-    public Result execute(T object, I input, ResultView view, LocalContext context) throws Exception
+    public Result execute(Indexable object, I input, ResultView view, LocalContext context) throws Exception
     {
         try {
             Map<String, String> mdc = MDC.getCopyOfContextMap();
@@ -51,7 +51,7 @@ public class CircuitBreakerStep<T extends Indexable, I> implements Step<T, I>
         }
     }
 
-    private void onSuccess(T object, I input, ResultView view, LocalContext context)
+    private void onSuccess(Indexable object, I input, ResultView view, LocalContext context)
     {
         logger.trace(
             "{}#{} circuit-breaker wrapper {} succeeded",
@@ -62,7 +62,7 @@ public class CircuitBreakerStep<T extends Indexable, I> implements Step<T, I>
         this.handler.onSuccess(object, input, view, context);
     }
 
-    private void onError(T object, I input, ResultView view, LocalContext context, Exception ex)
+    private void onError(Indexable object, I input, ResultView view, LocalContext context, Exception ex)
     {
         logger.debug(
             "{}#{} circuit-breaker wrapper {} threw an {}: {}",

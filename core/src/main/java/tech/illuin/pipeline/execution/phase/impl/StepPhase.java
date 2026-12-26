@@ -42,13 +42,13 @@ import static tech.illuin.pipeline.step.execution.evaluator.StrategyBehaviour.*;
  */
 public class StepPhase<I> implements PipelinePhase<I>
 {
-    private final List<StepDescriptor<Indexable, I>> steps;
+    private final List<StepDescriptor<I>> steps;
     private final UIDGenerator uidGenerator;
     private final ObservabilityManager observabilityManager;
     
     private static final Logger logger = LoggerFactory.getLogger(StepPhase.class);
 
-    public StepPhase(List<StepDescriptor<Indexable, I>> steps, UIDGenerator uidGenerator, ObservabilityManager observabilityManager)
+    public StepPhase(List<StepDescriptor<I>> steps, UIDGenerator uidGenerator, ObservabilityManager observabilityManager)
     {
         this.steps = steps;
         this.uidGenerator = uidGenerator;
@@ -63,7 +63,7 @@ public class StepPhase<I> implements PipelinePhase<I>
         try (Tracer.SpanInScope scope = this.observabilityManager.tracer().withSpan(span.start()))
         {
             Set<Indexable> discarded = new HashSet<>();
-            STEP_LOOP: for (StepDescriptor<Indexable, I> step : this.steps)
+            STEP_LOOP: for (StepDescriptor<I> step : this.steps)
             {
                 ComponentTag tag = this.createTag(io.output().tag(), step);
                 StepMarkerManager markerManager = new StepMarkerManager(tag, metricTags);
@@ -132,7 +132,7 @@ public class StepPhase<I> implements PipelinePhase<I>
     }
 
     @SuppressWarnings("IllegalCatch")
-    private Result runStep(StepDescriptor<Indexable, I> step, ComponentTag tag, Indexable indexed, IO<I> io, LocalContext context, StepMetrics metrics) throws Exception
+    private Result runStep(StepDescriptor<I> step, ComponentTag tag, Indexable indexed, IO<I> io, LocalContext context, StepMetrics metrics) throws Exception
     {
         String name = getPrintableName(step);
 
@@ -167,7 +167,7 @@ public class StepPhase<I> implements PipelinePhase<I>
         }
     }
 
-    private static Stream<? extends Indexable> getCandidates(StepDescriptor<?, ?> step, Output output)
+    private static Stream<? extends Indexable> getCandidates(StepDescriptor<?> step, Output output)
     {
         if (step.each().isPresent())
             return output.results().items(step.each().get()).stream();
@@ -185,12 +185,12 @@ public class StepPhase<I> implements PipelinePhase<I>
         return indexed instanceof Item item ? item.subject() : indexed;
     }
 
-    private ComponentTag createTag(PipelineTag pipelineTag, StepDescriptor<?, ?> step)
+    private ComponentTag createTag(PipelineTag pipelineTag, StepDescriptor<?> step)
     {
         return new ComponentTag(this.uidGenerator.generate(), pipelineTag, step.id(), ComponentFamily.STEP);
     }
 
-    private static String getPrintableName(StepDescriptor<?, ?> step)
+    private static String getPrintableName(StepDescriptor<?> step)
     {
         return step.id() + (step.isPinned() ? " (pinned)" : "");
     }

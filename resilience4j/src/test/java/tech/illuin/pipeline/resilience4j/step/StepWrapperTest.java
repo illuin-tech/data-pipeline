@@ -11,7 +11,6 @@ import tech.illuin.pipeline.generic.wrapper.config.TestRetryStepHandler;
 import tech.illuin.pipeline.resilience4j.execution.wrapper.RetryWrapper;
 import tech.illuin.pipeline.resilience4j.execution.wrapper.TimeLimiterWrapper;
 import tech.illuin.pipeline.generic.pipeline.step.TestStep;
-import tech.illuin.pipeline.input.indexer.Indexable;
 import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.resilience4j.execution.wrapper.config.retry.RetryWrapperConfig;
 import tech.illuin.pipeline.resilience4j.execution.wrapper.config.timelimiter.TimeLimiterWrapperConfig;
@@ -79,10 +78,10 @@ public class StepWrapperTest
 
     private static Pipeline<Void> createPipeline()
     {
-        StepWrapper<Indexable, Void> timeWrapper = new TimeLimiterWrapper<>(
+        StepWrapper<Void> timeWrapper = new TimeLimiterWrapper<>(
             TimeLimiterConfig.custom().timeoutDuration(Duration.ofMillis(200)).build()
         );
-        StepWrapper<Indexable, Void> retryWrapper = new RetryWrapper<>(
+        StepWrapper<Void> retryWrapper = new RetryWrapper<>(
             RetryConfig.custom().maxAttempts(3).waitDuration(Duration.ofMillis(25)).build()
         );
 
@@ -93,12 +92,12 @@ public class StepWrapperTest
     {
         ExecutorService executorService = Executors.newFixedThreadPool(2);
 
-        StepWrapper<Indexable, Void> timeWrapper = new TimeLimiterWrapper<>(
+        StepWrapper<Void> timeWrapper = new TimeLimiterWrapper<>(
             TimeLimiterConfig.custom().timeoutDuration(Duration.ofMillis(200)).build(),
             executorService,
             firstWrapperConfig
         );
-        StepWrapper<Indexable, Void> retryWrapper = new RetryWrapper<>(
+        StepWrapper<Void> retryWrapper = new RetryWrapper<>(
             RetryConfig.custom().maxAttempts(3).waitDuration(Duration.ofMillis(25)).build(),
             secondWrapperConfig
         );
@@ -106,7 +105,7 @@ public class StepWrapperTest
         return createPipelineWithWrappers(timeWrapper, retryWrapper, executorService);
     }
 
-    private static Pipeline<Void> createPipelineWithWrappers(StepWrapper<Indexable, Void> firstWrapper, StepWrapper<Indexable, Void> secondWrapper, ExecutorService executorService)
+    private static Pipeline<Void> createPipelineWithWrappers(StepWrapper<Void> firstWrapper, StepWrapper<Void> secondWrapper, ExecutorService executorService)
     {
         AtomicInteger counter = new AtomicInteger(0);
         SimplePipelineBuilder<Void> builder = Pipeline.<Void>of("test-wrapper-combined")

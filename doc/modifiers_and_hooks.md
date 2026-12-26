@@ -71,10 +71,10 @@ Due to differences in their respective signatures and role within a `Pipeline`, 
 A custom `StepWrapper` may look like the following, it takes the current step as input, and returns the step that should run in its stead:
 
 ```java
-public class MyWrapper<T extends Indexable, I> implements StepWrapper<T, I>
+public class MyWrapper<I> implements StepWrapper<I>
 {
     @Override
-    public Step<T, I> wrap(Step<T, I> step)
+    public Step<I> wrap(Step<I> step)
     {
         return (object, input, results, context) -> {
             System.out.println("This is something I need to print before");

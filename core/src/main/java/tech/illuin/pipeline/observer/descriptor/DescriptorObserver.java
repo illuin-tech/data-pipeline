@@ -8,7 +8,6 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import tech.illuin.pipeline.close.OnCloseHandler;
 import tech.illuin.pipeline.execution.error.PipelineErrorHandler;
-import tech.illuin.pipeline.input.indexer.Indexable;
 import tech.illuin.pipeline.metering.MeterRegistryKey;
 import tech.illuin.pipeline.observer.Observer;
 import tech.illuin.pipeline.observer.descriptor.describable.DefaultDescribable;
@@ -66,7 +65,7 @@ public class DescriptorObserver implements Observer
     @Override
     public <I> void init(
         String id,
-        List<StepDescriptor<Indexable, I>> steps,
+        List<StepDescriptor<I>> steps,
         List<SinkDescriptor> sinks,
         PipelineErrorHandler errorHandler,
         List<OnCloseHandler> onCloseHandlers,

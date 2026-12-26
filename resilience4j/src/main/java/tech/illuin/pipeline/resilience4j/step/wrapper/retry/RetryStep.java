@@ -22,9 +22,9 @@ import static tech.illuin.pipeline.metering.MeterRegistryKey.fill;
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
-public class RetryStep<T extends Indexable, I> implements Step<T, I>
+public class RetryStep<I> implements Step<I>
 {
-    private final Step<T, I> step;
+    private final Step<I> step;
     private final Retry retry;
     private final RetryStepHandler handler;
     private final Map<String, Integer> retryCounterContainer;
@@ -38,7 +38,7 @@ public class RetryStep<T extends Indexable, I> implements Step<T, I>
 
     private static final Logger logger = LoggerFactory.getLogger(RetryStep.class);
 
-    public RetryStep(Step<T, I> step, Retry retry, RetryStepHandler handler)
+    public RetryStep(Step<I> step, Retry retry, RetryStepHandler handler)
     {
         this.step = step;
         this.retry = retry;
@@ -48,7 +48,7 @@ public class RetryStep<T extends Indexable, I> implements Step<T, I>
 
     @Override
     @SuppressWarnings("IllegalCatch")
-    public Result execute(T object, I input, ResultView view, LocalContext context) throws Exception
+    public Result execute(Indexable object, I input, ResultView view, LocalContext context) throws Exception
     {
         try {
             Map<String, String> mdc = MDC.getCopyOfContextMap();
@@ -69,7 +69,7 @@ public class RetryStep<T extends Indexable, I> implements Step<T, I>
     }
 
     @SuppressWarnings("IllegalCatch")
-    private Result executeStep(T object, I input, ResultView view, LocalContext context) throws Exception
+    private Result executeStep(Indexable object, I input, ResultView view, LocalContext context) throws Exception
     {
         try {
             this.onAttempt(object, input, view, context);
@@ -90,7 +90,7 @@ public class RetryStep<T extends Indexable, I> implements Step<T, I>
         return registry.counter(key, fill(key, context.markerManager().tags(tags)));
     }
 
-    private void onSuccess(T object, I input, ResultView view, LocalContext context)
+    private void onSuccess(Indexable object, I input, ResultView view, LocalContext context)
     {
         try {
             logger.trace(
@@ -108,7 +108,7 @@ public class RetryStep<T extends Indexable, I> implements Step<T, I>
         }
     }
 
-    private void onError(T object, I input, ResultView view, LocalContext context, Exception ex)
+    private void onError(Indexable object, I input, ResultView view, LocalContext context, Exception ex)
     {
         try {
             logger.trace(
@@ -128,7 +128,7 @@ public class RetryStep<T extends Indexable, I> implements Step<T, I>
         }
     }
 
-    private void onAttempt(T object, I input, ResultView view, LocalContext context)
+    private void onAttempt(Indexable object, I input, ResultView view, LocalContext context)
     {
         try {
             if (!this.retryCounterContainer.containsKey(context.pipelineTag().uid()))

@@ -8,7 +8,6 @@ import tech.illuin.pipeline.Pipeline;
 import tech.illuin.pipeline.close.OnCloseHandler;
 import tech.illuin.pipeline.execution.error.PipelineErrorHandler;
 import tech.illuin.pipeline.input.author_resolver.AuthorResolver;
-import tech.illuin.pipeline.input.indexer.Indexable;
 import tech.illuin.pipeline.input.uid_generator.KSUIDGenerator;
 import tech.illuin.pipeline.input.uid_generator.UIDGenerator;
 import tech.illuin.pipeline.metering.manager.DefaultObservabilityManager;
@@ -48,7 +47,7 @@ public final class SimplePipelineBuilder<I>
     private AuthorResolver<I> authorResolver;
     private OutputFactory<I> outputFactory;
     private UIDGenerator uidGenerator;
-    private final List<StepAssembler<Indexable, I>> steps;
+    private final List<StepAssembler<I>> steps;
     private final List<SinkAssembler> sinks;
     private Supplier<ExecutorService> sinkExecutorProvider;
     private int closeTimeout;
@@ -97,10 +96,10 @@ public final class SimplePipelineBuilder<I>
         );
     }
 
-    private List<StepDescriptor<Indexable, I>> buildSteps()
+    private List<StepDescriptor<I>> buildSteps()
     {
         return this.steps.stream().map(assembler -> {
-            StepBuilder<Indexable, I> stepBuilder = new StepBuilder<>();
+            StepBuilder<I> stepBuilder = new StepBuilder<>();
             this.addAssemblerDefaults(stepBuilder);
             return assembler.build(stepBuilder);
         }).toList();
@@ -137,16 +136,16 @@ public final class SimplePipelineBuilder<I>
         return this;
     }
 
-    public SimplePipelineBuilder<I> registerSteps(List<? extends Step<?, I>> steps)
+    public SimplePipelineBuilder<I> registerSteps(List<? extends Step<I>> steps)
     {
-        for (Step<?, I> step : steps)
+        for (Step<I> step : steps)
             this.registerStep(step);
         return this;
     }
 
-    public <ID extends Indexable> SimplePipelineBuilder<I> registerStep(Step<ID, I> step)
+    public SimplePipelineBuilder<I> registerStep(Step<I> step)
     {
-        return this.registerStep((StepBuilder<ID, I> builder) -> {
+        return this.registerStep(builder -> {
             this.addAssemblerDefaults(builder);
             builder.step(step);
         });
@@ -154,39 +153,37 @@ public final class SimplePipelineBuilder<I>
 
     public SimplePipelineBuilder<I> registerStep(InputStep<I> step)
     {
-        return this.registerStep((Step<Indexable, I>) step);
+        return this.registerStep((Step<I>) step);
     }
 
     public SimplePipelineBuilder<I> registerStep(Object target)
     {
         if (target instanceof PipelineStep<?> pipelineStep)
             //noinspection unchecked
-            return this.registerStep((Step<?, I>) pipelineStep);
+            return this.registerStep((Step<I>) pipelineStep);
         return this.registerStep(Step.of(target));
     }
 
-    @SuppressWarnings("unchecked")
-    public SimplePipelineBuilder<I> registerStep(StepAssembler<?, I> builder)
+    public SimplePipelineBuilder<I> registerStep(StepAssembler<I> builder)
     {
-        this.steps.add((StepAssembler<Indexable, I>) builder);
+        this.steps.add(builder);
         return this;
     }
 
-    @SuppressWarnings("unchecked")
-    public SimplePipelineBuilder<I> insertStep(StepAssembler<?, I> builder, int index)
+    public SimplePipelineBuilder<I> insertStep(StepAssembler<I> builder, int index)
     {
-        this.steps.add(index, (StepAssembler<Indexable, I>) builder);
+        this.steps.add(index, builder);
         return this;
     }
 
-    public SimplePipelineBuilder<I> registerStepAssemblers(List<? extends StepAssembler<?, I>> builders)
+    public SimplePipelineBuilder<I> registerStepAssemblers(List<? extends StepAssembler<I>> builders)
     {
-        for (StepAssembler<?, I> builder : builders)
+        for (StepAssembler<I> builder : builders)
             this.registerStep(builder);
         return this;
     }
 
-    private void addAssemblerDefaults(StepBuilder<?, ?> stepBuilder)
+    private void addAssemblerDefaults(StepBuilder<?> stepBuilder)
     {
         stepBuilder
             .withEvaluation(this.defaultEvaluator())

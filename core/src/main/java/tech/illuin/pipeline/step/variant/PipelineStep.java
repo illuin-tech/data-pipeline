@@ -17,7 +17,7 @@ import java.util.function.Function;
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
 @Experimental
-public final class PipelineStep<I> implements Step<Indexable, I>
+public final class PipelineStep<I> implements Step<I>
 {
     private final Pipeline<I> pipeline;
     private final Function<Output, Result> resultMapper;

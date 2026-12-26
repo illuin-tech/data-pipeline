@@ -9,7 +9,6 @@ import tech.illuin.pipeline.context.Context;
 import tech.illuin.pipeline.context.SimpleContext;
 import tech.illuin.pipeline.execution.error.PipelineErrorHandler;
 import tech.illuin.pipeline.input.author_resolver.AuthorResolver;
-import tech.illuin.pipeline.input.indexer.Indexable;
 import tech.illuin.pipeline.observer.Observer;
 import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.sink.Sink;
@@ -185,7 +184,7 @@ public class PipelineBuilderTest
         @Override
         public <I> void init(
             String id,
-            List<StepDescriptor<Indexable, I>> steps,
+            List<StepDescriptor<I>> steps,
             List<SinkDescriptor> sinks,
             PipelineErrorHandler errorHandler,
             List<OnCloseHandler> onCloseHandlers,

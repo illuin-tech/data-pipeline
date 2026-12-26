@@ -84,7 +84,7 @@ public interface Pipeline<I> extends AutoCloseable
      * @see #asStep(Function)
      */
     @Experimental
-    default Step<?, I> asStep()
+    default Step<I> asStep()
     {
         return this.asStep(PipelineResult::new);
     }
@@ -97,7 +97,7 @@ public interface Pipeline<I> extends AutoCloseable
      * @return a {@link Step} instance usable within another Pipeline
      */
     @Experimental
-    default Step<?, I> asStep(Function<Output, Result> resultMapper)
+    default Step<I> asStep(Function<Output, Result> resultMapper)
     {
         return new PipelineStep<>(this, resultMapper);
     }

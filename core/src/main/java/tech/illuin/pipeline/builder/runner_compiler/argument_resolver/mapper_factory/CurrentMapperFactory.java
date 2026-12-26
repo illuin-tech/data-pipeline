@@ -13,7 +13,7 @@ import java.util.Optional;
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
-public class CurrentMapperFactory<T, I> implements MethodArgumentMapperFactory<T, I>
+public class CurrentMapperFactory<I> implements MethodArgumentMapperFactory<I>
 {
     @Override
     public boolean canHandle(Annotation category, Class<?> parameterType)
@@ -23,7 +23,7 @@ public class CurrentMapperFactory<T, I> implements MethodArgumentMapperFactory<T
 
     @Override
     @SuppressWarnings("unchecked")
-    public MethodArgumentMapper<T, I> produce(Annotation category, Parameter parameter)
+    public MethodArgumentMapper<I> produce(Annotation category, Parameter parameter)
     {
         Current current = (Current) category;
         boolean filterByName = current.name() != null && !current.name().isBlank();

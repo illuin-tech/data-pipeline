@@ -9,11 +9,11 @@ import java.util.Set;
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
-public interface MethodArgumentResolver<T, I>
+public interface MethodArgumentResolver<I>
 {
     Set<Class<?>> ANNOTATIONS = Set.of(
         Input.class, Each.class, Current.class, Latest.class, Context.class
     );
 
-    MethodArgumentMapper<T, I> resolveMapper(Parameter parameter);
+    MethodArgumentMapper<I> resolveMapper(Parameter parameter);
 }

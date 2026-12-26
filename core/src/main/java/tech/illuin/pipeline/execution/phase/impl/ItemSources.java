@@ -2,7 +2,6 @@ package tech.illuin.pipeline.execution.phase.impl;
 
 import tech.illuin.pipeline.PipelineResult;
 import tech.illuin.pipeline.commons.Reflection;
-import tech.illuin.pipeline.input.indexer.Indexable;
 import tech.illuin.pipeline.step.Step;
 import tech.illuin.pipeline.step.builder.StepDescriptor;
 import tech.illuin.pipeline.step.result.ItemSelector;
@@ -22,7 +21,7 @@ final class ItemSources
 {
     private ItemSources() {}
 
-    static <I> void check(List<StepDescriptor<Indexable, I>> steps)
+    static <I> void check(List<StepDescriptor<I>> steps)
     {
         for (int i = 0; i < steps.size(); i++)
         {
@@ -35,9 +34,9 @@ final class ItemSources
         }
     }
 
-    private static boolean mayReturn(Step<?, ?> step, Class<? extends Result> type)
+    private static boolean mayReturn(Step<?> step, Class<? extends Result> type)
     {
-        if (!(step instanceof StepRunner<?, ?> runner))
+        if (!(step instanceof StepRunner<?> runner))
             return true;
 
         Class<?> declared = Reflection.asClass(Reflection.getElementType(runner.method().getGenericReturnType())).orElse(Result.class);

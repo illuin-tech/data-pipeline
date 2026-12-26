@@ -214,7 +214,7 @@ public class EachTest
         List<Indexable> objects = new ArrayList<>();
         Document document = new Document("a");
         Product product = new Product("b", 1);
-        StepWrapper<Indexable, Object> recorder = step -> (object, input, results, context) -> {
+        StepWrapper<Object> recorder = step -> (object, input, results, context) -> {
             objects.add(object);
             return step.execute(object, input, results, context);
         };

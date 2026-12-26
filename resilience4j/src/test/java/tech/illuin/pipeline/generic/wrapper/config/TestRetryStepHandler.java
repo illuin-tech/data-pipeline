@@ -25,7 +25,7 @@ public class TestRetryStepHandler extends TestTimeLimiterStepHandler implements 
     }
 
     @Override
-    public <T extends Indexable, I> void onRetry(T object, I input, ResultView view, Context context) {
+    public <I> void onRetry(Indexable object, I input, ResultView view, Context context) {
         Integer count = this.onRetryCounter.incrementAndGet();
         logger.info("{} onRetry count: {}", this.name, count);
     }

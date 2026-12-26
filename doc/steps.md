@@ -247,10 +247,10 @@ The main use for wrappers is to apply generic policies on your business logic, o
 A simple wrapper implementation can look like this:
 
 ```java
-public static class MyWrapper<T extends Indexable, I> implements StepWrapper<T, I>
+public static class MyWrapper<I> implements StepWrapper<I>
 {
     @Override
-    public Step<T, I> wrap(Step<T, I> step)
+    public Step<I> wrap(Step<I> step)
     {
         return (obj, in, res, ctx) -> {
             // do stuff

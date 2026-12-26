@@ -13,7 +13,6 @@ import tech.illuin.pipeline.execution.phase.PipelineStrategy;
 import tech.illuin.pipeline.execution.phase.impl.SinkPhase;
 import tech.illuin.pipeline.execution.phase.impl.StepPhase;
 import tech.illuin.pipeline.input.author_resolver.AuthorResolver;
-import tech.illuin.pipeline.input.indexer.Indexable;
 import tech.illuin.pipeline.input.uid_generator.UIDGenerator;
 import tech.illuin.pipeline.metering.PipelineMarkerManager;
 import tech.illuin.pipeline.metering.PipelineMetrics;
@@ -70,7 +69,7 @@ public final class CompositePipeline<I> implements Pipeline<I>
         UIDGenerator uidGenerator,
         AuthorResolver<I> authorResolver,
         OutputFactory<I> outputFactory,
-        List<StepDescriptor<Indexable, I>> steps,
+        List<StepDescriptor<I>> steps,
         List<SinkDescriptor> sinks,
         Supplier<ExecutorService> sinkExecutorProvider,
         PipelineErrorHandler errorHandler,

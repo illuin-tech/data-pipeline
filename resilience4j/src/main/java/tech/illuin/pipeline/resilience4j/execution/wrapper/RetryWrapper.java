@@ -3,7 +3,6 @@ package tech.illuin.pipeline.resilience4j.execution.wrapper;
 import io.github.resilience4j.retry.Retry;
 import io.github.resilience4j.retry.RetryConfig;
 import io.github.resilience4j.retry.RetryRegistry;
-import tech.illuin.pipeline.input.indexer.Indexable;
 import tech.illuin.pipeline.input.uid_generator.KSUIDGenerator;
 import tech.illuin.pipeline.resilience4j.execution.wrapper.config.retry.RetryWrapperConfig;
 import tech.illuin.pipeline.sink.Sink;
@@ -16,7 +15,7 @@ import tech.illuin.pipeline.resilience4j.step.wrapper.retry.RetryStep;
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
-public class RetryWrapper<T extends Indexable, I> implements StepWrapper<T, I>, SinkWrapper
+public class RetryWrapper<I> implements StepWrapper<I>, SinkWrapper
 {
     private final Retry retry;
     private final RetryWrapperConfig wrapperConfig;
@@ -33,7 +32,7 @@ public class RetryWrapper<T extends Indexable, I> implements StepWrapper<T, I>, 
     }
 
     @Override
-    public Step<T, I> wrap(Step<T, I> step)
+    public Step<I> wrap(Step<I> step)
     {
         return new RetryStep<>(step, this.retry, this.wrapperConfig.stepHandler());
     }

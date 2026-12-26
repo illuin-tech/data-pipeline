@@ -19,13 +19,13 @@ import java.util.Optional;
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
  */
-public final class StepDescriptor<T extends Indexable, I>
+public final class StepDescriptor<I>
 {
     private final String id;
-    private final Step<T, I> step;
+    private final Step<I> step;
     private final ItemSelector each;
     private final boolean pinned;
-    private final StepWrapper<T, I> executionWrapper;
+    private final StepWrapper<I> executionWrapper;
     private final StepCondition activationPredicate;
     private final ResultEvaluator resultEvaluator;
     private final StepErrorHandler errorHandler;
@@ -33,10 +33,10 @@ public final class StepDescriptor<T extends Indexable, I>
     @SuppressWarnings("ParameterNumber")
     StepDescriptor(
         String id,
-        Step<T, I> step,
+        Step<I> step,
         ItemSelector each,
         boolean pinned,
-        StepWrapper<T, I> executionWrapper,
+        StepWrapper<I> executionWrapper,
         StepCondition activationPredicate,
         ResultEvaluator resultEvaluator,
         StepErrorHandler errorHandler
@@ -51,7 +51,7 @@ public final class StepDescriptor<T extends Indexable, I>
         this.errorHandler = errorHandler;
     }
 
-    public Result execute(T data, I input, ResultView results, LocalContext ctx) throws Exception
+    public Result execute(Indexable data, I input, ResultView results, LocalContext ctx) throws Exception
     {
         return this.executionWrapper.wrap(this.step).execute(data, input, results, ctx);
     }
@@ -81,7 +81,7 @@ public final class StepDescriptor<T extends Indexable, I>
         return this.pinned;
     }
 
-    public Step<T, I> step()
+    public Step<I> step()
     {
         return this.step;
     }
@@ -94,7 +94,7 @@ public final class StepDescriptor<T extends Indexable, I>
         return Optional.ofNullable(this.each);
     }
 
-    public StepWrapper<T, I> executionWrapper()
+    public StepWrapper<I> executionWrapper()
     {
         return this.executionWrapper;
     }

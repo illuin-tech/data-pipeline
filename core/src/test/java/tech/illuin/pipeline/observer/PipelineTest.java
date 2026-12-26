@@ -10,7 +10,6 @@ import tech.illuin.pipeline.close.OnCloseHandler;
 import tech.illuin.pipeline.execution.error.PipelineErrorHandler;
 import tech.illuin.pipeline.execution.phase.PipelinePhaseTest.Counters;
 import tech.illuin.pipeline.generic.pipeline.TestResult;
-import tech.illuin.pipeline.input.indexer.Indexable;
 import tech.illuin.pipeline.observer.PipelineTest.StepWithDescription.MyStepDescription;
 import tech.illuin.pipeline.observer.descriptor.DescriptionNotAvailableException;
 import tech.illuin.pipeline.observer.descriptor.describable.Describable;
@@ -163,7 +162,7 @@ public class PipelineTest
                     metricTags.put("bu", input);
                 }
             })
-            .registerStep((Step<Indexable, String>) (obj, input, results, context) -> new TestResult("tag-res", "done"))
+            .registerStep((Step<String>) (obj, input, results, context) -> new TestResult("tag-res", "done"))
             .registerSink((results, context) -> {})
             .addObservabilityComponent(meterRegistry)
             .build();
@@ -208,7 +207,7 @@ public class PipelineTest
             .setTagResolver((metricTags, input, context) -> {
                 metricTags.put("bu", String.valueOf(input));
             })
-            .registerStep((Step<Indexable, Integer>) (obj, input, results, context) -> new TestResult("res", "ok"))
+            .registerStep((Step<Integer>) (obj, input, results, context) -> new TestResult("res", "ok"))
             .addObservabilityComponent(meterRegistry)
             .build();
 
@@ -243,7 +242,7 @@ public class PipelineTest
         @Override
         public <I> void init(
             String id,
-            List<StepDescriptor<Indexable, I>> steps,
+            List<StepDescriptor<I>> steps,
             List<SinkDescriptor> sinks,
             PipelineErrorHandler errorHandler,
             List<OnCloseHandler> onCloseHandlers,

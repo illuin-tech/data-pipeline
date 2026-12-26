@@ -43,7 +43,7 @@ import java.util.stream.Stream;
  *     <li>0 to 1 {@link tech.illuin.pipeline.execution.error.PipelineErrorHandler} responsible for handling and possibly recovering from exceptions occurring during the pipeline's execution</li>
  *     <li>0 to n {@link tech.illuin.pipeline.close.OnCloseHandler} responsible for cleaning up when tearing down the pipeline</li>
  * </ul>
- * <p>The pipeline references an {@link java.util.concurrent.Executor} on which its asynchronous components run, it is closed along with the pipeline unless it is shared with others.</p>
+ * <p>The pipeline references an {@link java.util.concurrent.Executor} on which its asynchronous sinks run, along with the steps that run over several results at the same time. It is closed along with the pipeline unless it is shared with others.</p>
  * <p>It will additionally handle a variety of {@link io.micrometer.core.instrument.MeterRegistry} counters reflecting the activity of its components.</p>
  *
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
@@ -74,6 +74,7 @@ public final class CompositePipeline<I> implements Pipeline<I>
         List<StepDescriptor<I>> steps,
         List<SinkDescriptor> sinks,
         Supplier<Executor> executorProvider,
+        int maxParallelism,
         PipelineErrorHandler errorHandler,
         int closeTimeout,
         List<OnCloseHandler> onCloseHandlers,
@@ -97,10 +98,10 @@ public final class CompositePipeline<I> implements Pipeline<I>
         this.observers.forEach(s -> s.init(
             id, steps, sinks, errorHandler, onCloseHandlers, observabilityManager.meterRegistry()
         ));
-        boolean needsExecutor = sinks.stream().anyMatch(SinkDescriptor::isAsync);
-        this.executor = new PipelineExecutor(needsExecutor ? executorProvider.get() : Runnable::run, observabilityManager.tracer());
+        boolean needsExecutor = sinks.stream().anyMatch(SinkDescriptor::isAsync) || maxParallelism > 1 && steps.stream().anyMatch(StepDescriptor::isParallel);
+        this.executor = new PipelineExecutor(id, needsExecutor ? executorProvider.get() : Runnable::run, maxParallelism, observabilityManager.tracer());
         this.phases = List.of(
-            new StepPhase<>(steps, uidGenerator, observabilityManager),
+            new StepPhase<>(steps, this.executor, uidGenerator, observabilityManager),
             new SinkPhase<>(id, sinks, this.executor, closeTimeout, uidGenerator, observabilityManager)
         );
     }

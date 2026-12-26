@@ -19,6 +19,9 @@ import tech.illuin.pipeline.observer.descriptor.model.StepDescription;
 import tech.illuin.pipeline.output.Output;
 import tech.illuin.pipeline.output.PipelineTag;
 import tech.illuin.pipeline.sink.builder.SinkDescriptor;
+import tech.illuin.pipeline.step.ParallelEachTest.DocumentLoader;
+import tech.illuin.pipeline.step.ParallelEachTest.ParallelStep;
+import tech.illuin.pipeline.step.ParallelEachTest.SequentialStep;
 import tech.illuin.pipeline.step.Step;
 import tech.illuin.pipeline.step.annotation.PipelineStepAnnotationTest.TestObject;
 import tech.illuin.pipeline.step.annotation.StepConfig;
@@ -143,6 +146,21 @@ public class PipelineTest
         Assertions.assertEquals(Arrays.asList(null, type), describeEach(createPipeline_each("each-describe")));
         Assertions.assertEquals(List.of("@Latest " + type), describeEach(createPipeline_eachLatest("each-latest-describe")));
         Assertions.assertEquals(Arrays.asList(null, null, "@Current(name = \"annotation-named\") " + namedType), describeEach(createPipeline_eachNamed("each-named-describe")));
+    }
+
+    @Test
+    public void test__shouldDescribeParallelSteps()
+    {
+        Pipeline<Object> pipeline = Assertions.assertDoesNotThrow(() -> Pipeline.of("parallel-describe")
+            .registerStep(new DocumentLoader(1))
+            .registerStep(new ParallelStep(document -> {}))
+            .registerStep(new SequentialStep(document -> {}))
+            .build()
+        );
+        PipelineDescription description = Assertions.assertDoesNotThrow(pipeline::describe);
+        Assertions.assertDoesNotThrow(pipeline::close);
+
+        Assertions.assertEquals(List.of(false, true, false), description.steps().stream().map(StepDescription::isParallel).toList());
     }
 
     private static List<String> describeEach(Pipeline<?> pipeline)

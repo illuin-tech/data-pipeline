@@ -37,7 +37,8 @@ The pipeline builder is the place where you can specify which component to use:
 * the [UID generation strategy](/doc/modifiers_and_hooks.md#uid-generators)
 * the [author resolver](/doc/modifiers_and_hooks.md#author-resolvers)
 * the [tag resolver](/doc/modifiers_and_hooks.md#tag-resolvers)
-* the executor for running [parallel asynchronous sinks](/doc/sinks.md#parallel-asynchronous-sinks)
+* the [executor](#executor), for what doesn't run on the calling thread
+* the maximum parallelism of [steps that run over several results at the same time](/doc/steps.md#several-results-at-the-same-time)
 * the `MeterRegistry` to be used for the [micrometer integration](/doc/integrations.md#micrometer) (and by extension, [prometheus](/doc/integrations.md#prometheus))
 * the default [`ResultEvaluator` strategy](/doc/steps.md#result-evaluators)
 * the default [`StepErrorHandler` strategy](/doc/steps.md#error-handlers)
@@ -162,6 +163,7 @@ pipeline.run("some string", new SimpleContext(output));
 ```
 
 `Context` is an interface, and you can create alternate implementations if needed.
+Asynchronous sinks and parallel steps can access it from several threads at the same time, so yours should support it if you use them.
 If you do that, you can instantiate your context and pass it directly as an argument:
 
 ```java
@@ -219,15 +221,46 @@ var pipeline = Pipeline.<String>of("my-pipeline")
 ;
 ```
 
+### Executor
+
+A pipeline runs on the thread that calls it, and its components run there one after the other.
+There are two exceptions, which run on the executor of the pipeline:
+* [asynchronous sinks](/doc/sinks.md#parallel-asynchronous-sinks)
+* steps that run over [several results at the same time](/doc/steps.md#several-results-at-the-same-time), which also use the calling thread
+
+By default this executor starts a [virtual thread](https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html) for each task, so none of them has to wait for its turn.
+That's a good fit for what is mostly remote calls, but if you need a limit for all the runs of a pipeline together, you can have a pool of threads instead:
+
+```java
+var pipeline = Pipeline.<String>of("my-pipeline")
+    //register steps, etc.
+    .setExecutorProvider(() -> Executors.newFixedThreadPool(8))
+    .build()
+;
+```
+
+This executor belongs to the pipeline, which only asks for it if there is something to run on it, and closes it [when shutting down](#shutting-down).
+If you already have one that the rest of your application uses as well, give it to `setExecutor` and the pipeline will leave it open:
+
+```java
+var pipeline = Pipeline.<String>of("my-pipeline")
+    //register steps, etc.
+    .setExecutor(applicationExecutor)
+    .build()
+;
+```
+
+> 💡 Before Java 24, a virtual thread that waits inside a `synchronized` block holds on to one of the few threads that they all share.
+> If a library you rely on does that, a pool of threads is a better choice.
+
 ## Shutting Down
 
 Pipelines may leverage resources that need to be properly cleaned-up when the `Pipeline` is no longer in use.
 They implement `AutoCloseable` and as such can be used in `try-with` patterns or their `close()` method manually called.
 
-When closing a `Pipeline`, it will internally close its executor and delegate to its phase implementations, which close down as well.
+When closing a `Pipeline`, it will internally close its [executor](#executor), unless it was given with `setExecutor`: others may still be using that one, so closing it is up to you.
+It then delegates to its phase implementations, which close down as well.
 For instance, the sink phase waits for the [asynchronous sinks](/doc/sinks.md#parallel-asynchronous-sinks) that are still running.
-
-The executor stays open if it was given with `setExecutor`, as others may still be using it: closing that one is up to you.
 
 You can configure the close timeout period from the pipeline builder:
 

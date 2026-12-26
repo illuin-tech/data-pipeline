@@ -24,6 +24,8 @@ public final class StepDescriptor<I>
     private final String id;
     private final Step<I> step;
     private final ItemSelector each;
+    private final boolean parallel;
+    private final int maxParallelism;
     private final boolean pinned;
     private final StepWrapper<I> executionWrapper;
     private final StepCondition activationPredicate;
@@ -35,6 +37,8 @@ public final class StepDescriptor<I>
         String id,
         Step<I> step,
         ItemSelector each,
+        boolean parallel,
+        int maxParallelism,
         boolean pinned,
         StepWrapper<I> executionWrapper,
         StepCondition activationPredicate,
@@ -44,6 +48,8 @@ public final class StepDescriptor<I>
         this.id = id;
         this.step = step;
         this.each = each;
+        this.parallel = parallel;
+        this.maxParallelism = maxParallelism;
         this.pinned = pinned;
         this.executionWrapper = executionWrapper;
         this.activationPredicate = activationPredicate;
@@ -92,6 +98,22 @@ public final class StepDescriptor<I>
     public Optional<ItemSelector> each()
     {
         return Optional.ofNullable(this.each);
+    }
+
+    /**
+     * @return whether the step can run over several results at the same time
+     */
+    public boolean isParallel()
+    {
+        return this.parallel;
+    }
+
+    /**
+     * @return how many results a parallel step can run over at the same time, the pipeline may allow less
+     */
+    public int maxParallelism()
+    {
+        return this.maxParallelism;
     }
 
     public StepWrapper<I> executionWrapper()

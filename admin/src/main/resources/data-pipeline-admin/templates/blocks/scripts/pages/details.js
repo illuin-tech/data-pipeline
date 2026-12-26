@@ -299,7 +299,7 @@ function pipelineDetails(pipelineId) {
                 if (val) modifiers.push({ label: label, value: typeof val === 'string' ? val : (val.type || JSON.stringify(val)) });
             };
             
-            addMod('Each', data.each);
+            addMod(data.isParallel ? 'Parallel each' : 'Each', data.each);
             addMod('Wrapper', data.executionWrapper);
             addMod('Error Handler', data.errorHandler);
             addMod('Condition', data.condition);

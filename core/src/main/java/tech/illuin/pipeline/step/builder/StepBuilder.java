@@ -32,6 +32,8 @@ public class StepBuilder<I> extends ComponentBuilder<I, StepDescriptor<I>, StepC
     private String id;
     private Step<I> step;
     private ItemSelector each;
+    private Boolean parallel;
+    private Integer maxParallelism;
     private Boolean pinned;
     private StepWrapper<I> executionWrapper;
     private StepCondition executionCondition;
@@ -68,6 +70,10 @@ public class StepBuilder<I> extends ComponentBuilder<I, StepDescriptor<I>, StepC
     {
         if (this.id == null)
             this.id = this.step.defaultId();
+        if (this.parallel == null)
+            this.parallel = false;
+        if (this.maxParallelism == null)
+            this.maxParallelism = Integer.MAX_VALUE;
         if (this.pinned == null)
             this.pinned = false;
         if (this.executionWrapper == null)
@@ -138,6 +144,24 @@ public class StepBuilder<I> extends ComponentBuilder<I, StepDescriptor<I>, StepC
         return this;
     }
 
+    /**
+     * Takes precedence over {@link Each#parallel()}.
+     */
+    public StepBuilder<I> setParallel(boolean parallel)
+    {
+        this.parallel = parallel;
+        return this;
+    }
+
+    /**
+     * Takes precedence over {@link Each#maxParallelism()}.
+     */
+    public StepBuilder<I> setMaxParallelism(int maxParallelism)
+    {
+        this.maxParallelism = maxParallelism;
+        return this;
+    }
+
     @Override
     protected StepDescriptor<I> build()
     {
@@ -150,7 +174,7 @@ public class StepBuilder<I> extends ComponentBuilder<I, StepDescriptor<I>, StepC
             CompiledMethod<StepConfig, I> compiled = this.compiler.compile(stepRunner.target());
             stepRunner.build(compiled);
             config = Optional.of(compiled.config());
-            this.each = resolveEach(compiled.method());
+            findItem(compiled.method()).ifPresent(this::fillFromItem);
         }
         else
             config = this.checkAnnotation(this.step);
@@ -164,6 +188,8 @@ public class StepBuilder<I> extends ComponentBuilder<I, StepDescriptor<I>, StepC
             this.id,
             this.step,
             this.each,
+            this.parallel,
+            this.maxParallelism,
             this.pinned,
             this.executionWrapper,
             this.executionCondition,
@@ -172,21 +198,32 @@ public class StepBuilder<I> extends ComponentBuilder<I, StepDescriptor<I>, StepC
         );
     }
 
-    private static ItemSelector resolveEach(Method method)
+    private static Optional<Parameter> findItem(Method method)
     {
         List<Parameter> parameters = Stream.of(method.getParameters())
             .filter(p -> p.isAnnotationPresent(Each.class))
             .toList()
         ;
-        if (parameters.isEmpty())
-            return null;
         if (parameters.size() > 1)
             throw new IllegalStateException("There can only be one @Each argument on a step method, what goes with it is expected to be a @Current or a @Latest argument");
+        return parameters.stream().findFirst();
+    }
 
-        Parameter parameter = parameters.getFirst();
-        Class<? extends Result> type = parameter.getType().asSubclass(Result.class);
-        Current current = parameter.getAnnotation(Current.class);
-        Latest latest = parameter.getAnnotation(Latest.class);
+    private void fillFromItem(Parameter item)
+    {
+        Each annotation = item.getAnnotation(Each.class);
+        this.each = resolveSelector(item);
+        if (this.parallel == null)
+            this.parallel = annotation.parallel();
+        if (this.maxParallelism == null)
+            this.maxParallelism = annotation.maxParallelism();
+    }
+
+    private static ItemSelector resolveSelector(Parameter item)
+    {
+        Class<? extends Result> type = item.getType().asSubclass(Result.class);
+        Current current = item.getAnnotation(Current.class);
+        Latest latest = item.getAnnotation(Latest.class);
 
         if (current != null && latest != null)
             throw new IllegalStateException("@Each goes through the results of a single scope, either @Current or @Latest");
@@ -202,5 +239,9 @@ public class StepBuilder<I> extends ComponentBuilder<I, StepDescriptor<I>, StepC
     {
         if (this.id == null)
             throw new IllegalStateException("A step cannot have a null id, make sure the defaultId() return value is not null");
+        if (this.parallel && this.each == null)
+            throw new IllegalStateException("A parallel step runs over several results at the same time, it is expected to have an @Each argument");
+        if (this.maxParallelism < 1)
+            throw new IllegalStateException("The maximum parallelism of a step is expected to be 1 or more");
     }
 }

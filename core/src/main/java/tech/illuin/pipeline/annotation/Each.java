@@ -22,5 +22,17 @@ import java.lang.annotation.*;
 @Target({ElementType.PARAMETER})
 public @interface Each
 {
+    /**
+     * Whether the step can run over several results at the same time. It then has to be thread-safe, and can't rely on what is bound to the calling thread.
+     * <p>
+     * All its runs work on the results from before the step, and what they return is registered once they are all over.
+     * They overlap as far as the pipeline allows, which it doesn't by default: see {@link tech.illuin.pipeline.builder.SimplePipelineBuilder#setMaxParallelism(int)}.
+     */
+    boolean parallel() default false;
 
+    /**
+     * How many results a {@link #parallel()} step can run over at the same time, when that has to be less than what the pipeline allows.
+     * It doesn't make a step parallel by itself.
+     */
+    int maxParallelism() default Integer.MAX_VALUE;
 }

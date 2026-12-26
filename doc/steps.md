@@ -404,6 +404,10 @@ public MyResult doStuff(@Each @Latest SomeResult result) { /**/ }
 /* Either scope can come with a name */
 @StepConfig
 public MyResult doStuff(@Each @Current(name = "my_name") SomeResult result) { /**/ }
+
+/* The step can run over several results at the same time, if the pipeline allows it */
+@StepConfig
+public MyResult doStuff(@Each(parallel = true) SomeResult result) { /**/ }
 ```
 
 ### `Results` and `ResultView`
@@ -589,6 +593,64 @@ The strategies that stop the pipeline do so for all documents.
 
 > 💡 A `Result` has a `name()`, which is also a tag of the [`pipeline.step.result.total` metric](/doc/integrations.md#metrics).
 > With a `record Document(String name)`, this name would be the one of each document, so you may prefer a `title`.
+
+### Several results at the same time
+
+A step runs over one document after the other.
+This can take a while if each run spends its time waiting, like our `Translator` which calls a remote service, so we can let its runs overlap:
+
+```java
+public class Translator
+{
+    @StepConfig(id = "translator")
+    public Translation translate(@Each(parallel = true) Document document) { /**/ }
+}
+```
+
+...and tell the pipeline how far it can go, which is one document at a time by default:
+
+```java
+Pipeline<Query> pipeline = Pipeline.<Query>of("library")
+    .registerStep(new Librarian())
+    .registerStep(new Translator())
+    .registerStep(new Reviewer())
+    .setMaxParallelism(8)
+    .build()
+;
+```
+
+Here, up to 8 documents are translated at the same time.
+Steps still come one after the other: the `Reviewer` starts once all documents are translated, and as it isn't marked as parallel, it goes through them one by one.
+
+If the translation service can't take as many calls as the rest, the step can have a lower limit of its own with `@Each(parallel = true, maxParallelism = 2)`.
+Both settings are also available on the `StepAssembler`, which has precedence over the annotation, and is the place for a limit that comes from your configuration:
+
+```java
+Pipeline<Query> pipeline = Pipeline.<Query>of("library")
+    .registerStep(builder -> builder
+        .step(new Translator())
+        .setParallel(true)
+        .setMaxParallelism(maxTranslations)
+    )
+    /* ...and others */
+    .setMaxParallelism(8)
+    .build()
+;
+```
+
+> 💡 These limits are about a single run of the pipeline: if there are 10 runs at once, the service can get 10 times as many calls.
+> To limit all of them together, have a pool of threads as the [executor of the pipeline](/doc/pipelines.md#executor): the runs share it, each one only has its own thread next to it.
+
+Before marking a step as parallel, there are a few things to check:
+* it is thread-safe, as all runs share the same instance
+* it doesn't rely on something that is bound to the calling thread, such as a transaction, as most runs are on other threads
+* its runs don't depend on one another, as what they return is only registered once they are all over
+
+The last one is about [new versions](/doc/result_data_model.md#versions-of-a-result) of a result that runs have in common.
+Take the `Summary` [mentioned above](#what-a-step-has-access-to): in a parallel step, each run completes the one from before the step rather than carrying on from where another one left off, and the last version only has the last document.
+
+If a run fails, or if its strategy stops the step, the outcome is the same as if documents were taken one by one: what was returned for the ones that come before is there, what comes after isn't.
+The runs that had already started over the next documents are waited for, but what they return is left out.
 
 ## Results
 

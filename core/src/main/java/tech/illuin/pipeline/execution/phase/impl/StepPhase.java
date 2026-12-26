@@ -32,6 +32,7 @@ import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
@@ -43,14 +44,16 @@ import static tech.illuin.pipeline.step.execution.evaluator.StrategyBehaviour.*;
 public class StepPhase<I> implements PipelinePhase<I>
 {
     private final List<StepDescriptor<I>> steps;
+    private final PipelineExecutor executor;
     private final UIDGenerator uidGenerator;
     private final ObservabilityManager observabilityManager;
-    
+
     private static final Logger logger = LoggerFactory.getLogger(StepPhase.class);
 
-    public StepPhase(List<StepDescriptor<I>> steps, UIDGenerator uidGenerator, ObservabilityManager observabilityManager)
+    public StepPhase(List<StepDescriptor<I>> steps, PipelineExecutor executor, UIDGenerator uidGenerator, ObservabilityManager observabilityManager)
     {
         this.steps = steps;
+        this.executor = executor;
         this.uidGenerator = uidGenerator;
         this.observabilityManager = observabilityManager;
         ItemSources.check(steps);
@@ -77,18 +80,22 @@ public class StepPhase<I> implements PipelinePhase<I>
                     .toList();
                 logger.trace("{}#{} retrieved {} arguments for step {}", tag.pipelineTag().pipeline(), tag.pipelineTag().uid(), arguments.size(), tag.id());
 
+                LocalContext localContext = new ComponentContext(context, io.input(), tag, this.uidGenerator, this.observabilityManager, markerManager);
+                List<Callable<StepRun>> runs = arguments.stream()
+                    .<Callable<StepRun>>map(indexed -> () -> this.runThenEvaluate(step, tag, indexed, io, localContext, metrics))
+                    .toList()
+                ;
+                /* The runs of a parallel step are over before the first Result is registered, those of any other step are performed as we go */
+                List<Callable<StepRun>> outcomes = step.isParallel() ? this.executor.runAll(runs, step.maxParallelism(), StepRun::isLast) : runs;
+
                 /* For each argument we perform the step and register the produced Result */
-                for (Indexable indexed : arguments)
+                for (Callable<StepRun> outcome : outcomes)
                 {
-                    LocalContext localContext = new ComponentContext(context, io.input(), tag, this.uidGenerator, this.observabilityManager, markerManager);
-                    Result result = this.runStep(step, tag, indexed, io, localContext, metrics);
+                    StepRun run = outcome.call();
+                    Indexable indexed = run.indexed();
+                    Result result = run.result();
+                    StepStrategy strategy = run.strategy();
 
-                    if (result instanceof MultiResult multi)
-                        multi.results().forEach(r -> metrics.resultCounter(r).increment());
-                    else
-                        metrics.resultCounter(result).increment();
-
-                    StepStrategy strategy = step.postEvaluation(result, getSubject(indexed), io.input(), localContext);
                     logger.trace("{}#{} received {} signal after step {} over argument {}", tag.pipelineTag().pipeline(), tag.pipelineTag().uid(), strategy, tag.id(), indexed.uid());
                     span.event("step_phase:evaluate_strategy:" + strategy.name());
 
@@ -129,6 +136,20 @@ public class StepPhase<I> implements PipelinePhase<I>
             io.output().finish();
             span.end();
         }
+    }
+
+    private StepRun runThenEvaluate(StepDescriptor<I> step, ComponentTag tag, Indexable indexed, IO<I> io, LocalContext context, StepMetrics metrics) throws Exception
+    {
+        Result result = this.runStep(step, tag, indexed, io, context, metrics);
+
+        if (result instanceof MultiResult multi)
+            multi.results().forEach(r -> metrics.resultCounter(r).increment());
+        else
+            metrics.resultCounter(result).increment();
+
+        StepStrategy strategy = step.postEvaluation(result, getSubject(indexed), io.input(), context);
+        boolean isLast = Stream.of(EXIT_PIPELINE, STOP_CURRENT, STOP_ALL).anyMatch(strategy::hasBehaviour);
+        return new StepRun(indexed, result, strategy, isLast);
     }
 
     @SuppressWarnings("IllegalCatch")
@@ -194,4 +215,11 @@ public class StepPhase<I> implements PipelinePhase<I>
     {
         return step.id() + (step.isPinned() ? " (pinned)" : "");
     }
+
+    private record StepRun(
+        Indexable indexed,
+        Result result,
+        StepStrategy strategy,
+        boolean isLast
+    ) {}
 }

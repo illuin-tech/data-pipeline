@@ -96,28 +96,8 @@ Pipeline<String> pipeline = Pipeline.<String>of("string-processor")
 ;
 ```
 
-Asynchronous sinks run on the executor of the pipeline.
-By default, it gives each of them a [virtual thread](https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html): that's a good fit for blocking calls, but it doesn't limit how many of them are made at the same time.
-If what is at the other end can only take so much, you can have a pool of threads instead:
-
-```java
-Pipeline<String> pipeline = Pipeline.<String>of("string-processor")
-    .setExecutorProvider(() -> Executors.newFixedThreadPool(8))
-    /* ...and others */
-    .build()
-;
-```
-
-This executor belongs to the pipeline, which only asks for it if there is something to run on it, and closes it [when shutting down](/doc/pipelines.md#shutting-down).
-If you already have one that the rest of your application uses as well, give it to `setExecutor` and the pipeline will leave it open:
-
-```java
-Pipeline<String> pipeline = Pipeline.<String>of("string-processor")
-    .setExecutor(applicationExecutor)
-    /* ...and others */
-    .build()
-;
-```
+Asynchronous sinks run on the [executor of the pipeline](/doc/pipelines.md#executor), where each of them has a virtual thread by default.
+This also means that nothing limits how many of them run at the same time: if what is at the other end can only take so much, you can have the pipeline use a pool of threads instead.
 
 ## Function Modifiers
 

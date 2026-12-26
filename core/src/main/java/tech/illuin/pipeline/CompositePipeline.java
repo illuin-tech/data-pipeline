@@ -90,7 +90,7 @@ public final class CompositePipeline<I> implements Pipeline<I>
         this.observabilityManager = observabilityManager;
         this.tagResolver = tagResolver;
         this.outputFactory = outputFactory;
-        this.descriptorObserver = new DescriptorObserver();
+        this.descriptorObserver = new DescriptorObserver(maxParallelism);
         this.observers = Stream.concat(
             Stream.of(this.descriptorObserver),
             observers.stream()

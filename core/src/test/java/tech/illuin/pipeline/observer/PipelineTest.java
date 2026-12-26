@@ -151,16 +151,23 @@ public class PipelineTest
     @Test
     public void test__shouldDescribeParallelSteps()
     {
+        Assertions.assertEquals(List.of(false, true, false, false), describeParallel(8));
+        Assertions.assertEquals(List.of(false, false, false, false), describeParallel(1));
+    }
+
+    private static List<Boolean> describeParallel(int maxParallelism)
+    {
         Pipeline<Object> pipeline = Assertions.assertDoesNotThrow(() -> Pipeline.of("parallel-describe")
             .registerStep(new DocumentLoader(1))
             .registerStep(new ParallelStep(document -> {}))
             .registerStep(new SequentialStep(document -> {}))
+            .registerStep(builder -> builder.step(new ParallelStep(document -> {})).withId("one-at-a-time").setMaxParallelism(1))
+            .setMaxParallelism(maxParallelism)
             .build()
         );
         PipelineDescription description = Assertions.assertDoesNotThrow(pipeline::describe);
         Assertions.assertDoesNotThrow(pipeline::close);
-
-        Assertions.assertEquals(List.of(false, true, false), description.steps().stream().map(StepDescription::isParallel).toList());
+        return description.steps().stream().map(StepDescription::isParallel).toList();
     }
 
     private static List<String> describeEach(Pipeline<?> pipeline)

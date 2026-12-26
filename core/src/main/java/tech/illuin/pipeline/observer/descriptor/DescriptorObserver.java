@@ -56,11 +56,17 @@ public class DescriptorObserver implements Observer
         SINK_KEYS
     ).flatMap(Collection::stream).map(MeterRegistryKey::id).collect(Collectors.toUnmodifiableSet());
 
+    private final int maxParallelism;
     private String id;
     private MeterRegistry meterRegistry;
     private List<StepTemplate> stepTemplates;
     private List<SinkTemplate> sinkTemplates;
     private boolean initialized = false;
+
+    public DescriptorObserver(int maxParallelism)
+    {
+        this.maxParallelism = maxParallelism;
+    }
 
     @Override
     public <I> void init(
@@ -78,7 +84,8 @@ public class DescriptorObserver implements Observer
                 sd.id(),
                 compileDescription(sd.step()),
                 sd.each().map(DescriptorObserver::describeEach).orElse(null),
-                sd.isParallel(),
+                /* With a limit of 1 on either side, its results still come one after the other */
+                sd.isParallel() && Math.min(this.maxParallelism, sd.maxParallelism()) > 1,
                 sd.isPinned(),
                 compileDescription(sd.executionWrapper()),
                 compileDescription(sd.activationPredicate()),

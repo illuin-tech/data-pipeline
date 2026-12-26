@@ -4,7 +4,6 @@ import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.slf4j.MDC;
 import tech.illuin.pipeline.context.ComponentContext;
 import tech.illuin.pipeline.context.Context;
 import tech.illuin.pipeline.context.LocalContext;
@@ -22,11 +21,10 @@ import tech.illuin.pipeline.sink.metering.SinkMarkerManager;
 import tech.illuin.pipeline.sink.metering.SinkMetrics;
 
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Supplier;
 
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
@@ -35,28 +33,29 @@ public class SinkPhase<I> implements PipelinePhase<I>
 {
     private final String pipelineId;
     private final List<SinkDescriptor> sinks;
-    /* Beware of using a ForkJoinPool, it does not play nice with the Spring ClassLoader ; if absolutely needed a custom ForkJoinWorkerThreadFactory would be required. */
-    private final ExecutorService sinkExecutor;
+    private final PipelineExecutor executor;
     private final int closeTimeout;
     private final UIDGenerator uidGenerator;
     private final ObservabilityManager observabilityManager;
+    private final Set<CompletableFuture<Void>> pending;
 
     private static final Logger logger = LoggerFactory.getLogger(SinkPhase.class);
 
     public SinkPhase(
         String pipelineId,
         List<SinkDescriptor> sinks,
-        Supplier<ExecutorService> sinkExecutorProvider,
+        PipelineExecutor executor,
         int closeTimeout,
         UIDGenerator uidGenerator,
         ObservabilityManager observabilityManager
     ) {
         this.pipelineId = pipelineId;
         this.sinks = sinks;
-        this.sinkExecutor = this.initExecutor(sinkExecutorProvider);
+        this.executor = executor;
         this.closeTimeout = closeTimeout;
         this.uidGenerator = uidGenerator;
         this.observabilityManager = observabilityManager;
+        this.pending = ConcurrentHashMap.newKeySet();
     }
 
     @Override
@@ -73,7 +72,7 @@ public class SinkPhase<I> implements PipelinePhase<I>
                 LocalContext localContext = new ComponentContext(context, io.input(), tag, this.uidGenerator, this.observabilityManager, markerManager);
 
                 if (descriptor.isAsync())
-                    this.runSinkAsynchronously(descriptor, tag, io, localContext, metrics, span);
+                    this.runSinkAsynchronously(descriptor, tag, io, localContext, metrics);
                 else
                     this.runSinkSynchronously(descriptor, tag, io, localContext, metrics);
             }
@@ -117,18 +116,13 @@ public class SinkPhase<I> implements PipelinePhase<I>
     }
 
     @SuppressWarnings("IllegalCatch")
-    private void runSinkAsynchronously(SinkDescriptor sink, ComponentTag tag, IO<I> io, LocalContext context, SinkMetrics metrics, Span phaseSpan)
+    private void runSinkAsynchronously(SinkDescriptor sink, ComponentTag tag, IO<I> io, LocalContext context, SinkMetrics metrics)
     {
-        if (this.sinkExecutor == null)
-            throw new IllegalStateException("An asynchronous run has been initiated but there is no active executor");
-
         logger.trace("{}#{} queuing sink {}", tag.pipelineTag().pipeline(), tag.pipelineTag().uid(), tag.id());
-        Map<String, String> mdc = MDC.getCopyOfContextMap();
-        CompletableFuture.runAsync(() -> {
+        CompletableFuture<Void> run = CompletableFuture.runAsync(() -> {
             long start = System.nanoTime();
-            MDC.setContextMap(mdc);
             metrics.setMDC();
-            Span span = this.observabilityManager.tracer().nextSpan(phaseSpan).name(tag.id());
+            Span span = this.observabilityManager.tracer().nextSpan().name(tag.id());
             try (Tracer.SpanInScope scope = this.observabilityManager.tracer().withSpan(span.start()))
             {
                 span.tag("uid", tag.uid());
@@ -152,7 +146,9 @@ public class SinkPhase<I> implements PipelinePhase<I>
                 metrics.unsetMDC();
                 span.end();
             }
-        }, this.sinkExecutor);
+        }, this.executor);
+        this.pending.add(run);
+        run.whenComplete((nothing, error) -> this.pending.remove(run));
     }
 
     private ComponentTag createTag(PipelineTag pipelineTag, SinkDescriptor sink)
@@ -160,25 +156,20 @@ public class SinkPhase<I> implements PipelinePhase<I>
         return new ComponentTag(this.uidGenerator.generate(), pipelineTag, sink.id(), ComponentFamily.SINK);
     }
 
-    private ExecutorService initExecutor(Supplier<ExecutorService> provider)
-    {
-        if (this.sinks.stream().anyMatch(SinkDescriptor::isAsync))
-            return provider.get();
-        return null;
-    }
-
+    /* What the sinks write to is likely to be closed next, whoever the executor belongs to */
     @Override
     public void close() throws Exception
     {
-        if (this.sinkExecutor == null)
-            return;
-        if (this.sinkExecutor.isShutdown())
+        if (this.sinks.stream().noneMatch(SinkDescriptor::isAsync))
             return;
 
-        this.sinkExecutor.shutdown();
-        boolean success = this.sinkExecutor.awaitTermination(this.closeTimeout, TimeUnit.SECONDS);
-        var status = success ? "done" : "timeout after " + this.closeTimeout + " seconds";
+        boolean success = CompletableFuture.allOf(this.pending.toArray(CompletableFuture<?>[]::new))
+            .handle((nothing, error) -> true)
+            .completeOnTimeout(false, this.closeTimeout, TimeUnit.SECONDS)
+            .get()
+        ;
+        String status = success ? "done" : "timeout after " + this.closeTimeout + " seconds";
 
-        logger.info("{} closed (executor termination status: {})", this.pipelineId, status);
+        logger.info("{} closed (asynchronous sinks termination status: {})", this.pipelineId, status);
     }
 }

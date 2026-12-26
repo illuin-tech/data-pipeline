@@ -76,25 +76,6 @@ By default `Sink` functions are executed serially and synchronously with the `Pi
 But, for some situations (e.g. long blocking calls) it can be handy to offload the `Sink` execution in order to increase the pipeline throughput.
 This makes it possible to run part (or all) of the sinks in a parallel asynchronous fashion.
 
-The way it is currently handled in `data-pipeline` is by allowing the use of a `ServiceExecutor` (by default a `ThreadPoolExecutor` with as many threads as `Runtime.getRuntime().availableProcessors()`).
-The `ServiceExecutor` to be used can be customized with the pipeline builder, either directly
-
-```java
-Pipeline<String> pipeline = Pipeline.<String>of("string-processor")
-    .setSinkExecutor(myExecutor)
-    .build()
-;
-```
-
-...or via a supplier:
-
-```java
-Pipeline<String> pipeline = Pipeline.<String>of("string-processor")
-    .setSinkExecutorProvider(() -> Executors.newFixedThreadPool(32))
-    .build()
-;
-```
-
 The `Pipeline` sink phase will segregate synchronous and asynchronous sinks based on the `async` property, which can be set either via the `@SinkConfig` annotation:
 
 ```java
@@ -110,6 +91,29 @@ Pipeline<String> pipeline = Pipeline.<String>of("string-processor")
         .sink(new MessagePublisher(topicName, producer))
         .setAsync(true)
     )
+    /* ...and others */
+    .build()
+;
+```
+
+Asynchronous sinks run on the executor of the pipeline.
+By default, it gives each of them a [virtual thread](https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html): that's a good fit for blocking calls, but it doesn't limit how many of them are made at the same time.
+If what is at the other end can only take so much, you can have a pool of threads instead:
+
+```java
+Pipeline<String> pipeline = Pipeline.<String>of("string-processor")
+    .setExecutorProvider(() -> Executors.newFixedThreadPool(8))
+    /* ...and others */
+    .build()
+;
+```
+
+This executor belongs to the pipeline, which only asks for it if there is something to run on it, and closes it [when shutting down](/doc/pipelines.md#shutting-down).
+If you already have one that the rest of your application uses as well, give it to `setExecutor` and the pipeline will leave it open:
+
+```java
+Pipeline<String> pipeline = Pipeline.<String>of("string-processor")
+    .setExecutor(applicationExecutor)
     /* ...and others */
     .build()
 ;

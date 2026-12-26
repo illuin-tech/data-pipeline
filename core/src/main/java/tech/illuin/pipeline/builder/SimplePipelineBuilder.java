@@ -34,6 +34,7 @@ import tech.illuin.pipeline.step.variant.PipelineStep;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Supplier;
@@ -49,7 +50,7 @@ public final class SimplePipelineBuilder<I>
     private UIDGenerator uidGenerator;
     private final List<StepAssembler<I>> steps;
     private final List<SinkAssembler> sinks;
-    private Supplier<ExecutorService> sinkExecutorProvider;
+    private Supplier<Executor> executorProvider;
     private int closeTimeout;
     private final List<OnCloseHandler> onCloseHandlers;
     private ResultEvaluator defaultEvaluator;
@@ -65,7 +66,7 @@ public final class SimplePipelineBuilder<I>
         this.authorResolver = AuthorResolver::anonymous;
         this.outputFactory = new DefaultOutputFactory<>();
         this.uidGenerator = KSUIDGenerator.INSTANCE;
-        this.sinkExecutorProvider = () -> Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
+        this.executorProvider = Executors::newVirtualThreadPerTaskExecutor;
         this.steps = new ArrayList<>();
         this.sinks = new ArrayList<>();
         this.errorHandler = PipelineErrorHandler::wrapChecked;
@@ -86,7 +87,7 @@ public final class SimplePipelineBuilder<I>
             this.outputFactory(),
             this.buildSteps(),
             this.buildSinks(),
-            this.sinkExecutorProvider(),
+            this.executorProvider(),
             this.errorHandler(),
             this.closeTimeout(),
             this.onCloseHandlers(),
@@ -247,20 +248,33 @@ public final class SimplePipelineBuilder<I>
         sinkBuilder.withErrorHandler(this.defaultSinkErrorHandler());
     }
 
-    public Supplier<ExecutorService> sinkExecutorProvider()
+    public Supplier<Executor> executorProvider()
     {
-        return this.sinkExecutorProvider;
+        return this.executorProvider;
     }
 
-    public SimplePipelineBuilder<I> setSinkExecutorProvider(Supplier<ExecutorService> sinkExecutorProvider)
+    /**
+     * Sets the executor on which asynchronous sinks run, virtual threads by default.
+     * It belongs to the pipeline, which asks for it only if it needs one, and closes it along with itself.
+     *
+     * @see #setExecutor(Executor)
+     */
+    public SimplePipelineBuilder<I> setExecutorProvider(Supplier<? extends ExecutorService> executorProvider)
     {
-        this.sinkExecutorProvider = sinkExecutorProvider;
+        this.executorProvider = executorProvider::get;
         return this;
     }
 
-    public SimplePipelineBuilder<I> setSinkExecutor(ExecutorService sinkExecutor)
+    /**
+     * Sets the executor on which asynchronous sinks run, when others may use it as well: the pipeline doesn't close it.
+     *
+     * @see #setExecutorProvider(Supplier)
+     */
+    public SimplePipelineBuilder<I> setExecutor(Executor executor)
     {
-        this.sinkExecutorProvider = () -> sinkExecutor;
+        /* Without the methods that would close it */
+        Executor shared = executor::execute;
+        this.executorProvider = () -> shared;
         return this;
     }
 

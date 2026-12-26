@@ -37,7 +37,7 @@ The pipeline builder is the place where you can specify which component to use:
 * the [UID generation strategy](/doc/modifiers_and_hooks.md#uid-generators)
 * the [author resolver](/doc/modifiers_and_hooks.md#author-resolvers)
 * the [tag resolver](/doc/modifiers_and_hooks.md#tag-resolvers)
-* the `ServiceExecutor` supplier for running [parallel asynchronous sinks](/doc/sinks.md#parallel-asynchronous-sinks)
+* the executor for running [parallel asynchronous sinks](/doc/sinks.md#parallel-asynchronous-sinks)
 * the `MeterRegistry` to be used for the [micrometer integration](/doc/integrations.md#micrometer) (and by extension, [prometheus](/doc/integrations.md#prometheus))
 * the default [`ResultEvaluator` strategy](/doc/steps.md#result-evaluators)
 * the default [`StepErrorHandler` strategy](/doc/steps.md#error-handlers)
@@ -77,7 +77,7 @@ classDef sink stroke:#f00;
 
 > 💡Phases share common properties through their `PipelinePhase` contract:
 > * when they exit, they are expected to return a `PipelineStrategy` (`CONTINUE` or `EXIT`) which is used by the pipeline to determine whether to go onto the next phase or not
-> * upon [closing down a `Pipeline`](#shutting-down), it will call on all its phases' `close()` methods, allowing the wrap-up of resources such as a `ServiceExecutor`
+> * upon [closing down a `Pipeline`](#shutting-down), it will call on all its phases' `close()` methods, allowing them to wait for what they have started, such as asynchronous sinks
 
 > 🔮 Although the current setup of phases is currently hardwired, `CompositePipeline` are structured in such a way that custom `PipelinePhase` are perfectly possible, this could come in a future update.
 
@@ -224,8 +224,10 @@ var pipeline = Pipeline.<String>of("my-pipeline")
 Pipelines may leverage resources that need to be properly cleaned-up when the `Pipeline` is no longer in use.
 They implement `AutoCloseable` and as such can be used in `try-with` patterns or their `close()` method manually called.
 
-When closing a `Pipeline`, it will internally delegate to its phase implementations, and close them down as well.
-For instance, the sink phase can leverage a `ServiceExecutor` for running parallel asynchronous sinks, the sink phase will close the executor.
+When closing a `Pipeline`, it will internally close its executor and delegate to its phase implementations, which close down as well.
+For instance, the sink phase waits for the [asynchronous sinks](/doc/sinks.md#parallel-asynchronous-sinks) that are still running.
+
+The executor stays open if it was given with `setExecutor`, as others may still be using it: closing that one is up to you.
 
 You can configure the close timeout period from the pipeline builder:
 
@@ -236,6 +238,9 @@ var pipeline = Pipeline.<String>of("my-pipeline")
     .build()
 ;
 ```
+
+Past that delay, the pipeline doesn't wait for its asynchronous sinks any longer.
+They may still go on in the background, but on virtual threads, which is the default, they stop there if the program ends.
 
 If you need to perform custom cleanup logic, you can register one or more `OnCloseHandler`, they are ran in the same order they were registered, just before closing down `PipelinePhase` instances:
 

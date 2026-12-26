@@ -255,7 +255,7 @@ We should get the following output (given a `simplelogger` or somesuch properly 
 [main] INFO MatchLogger - Found [Match[rule=blacklist, detail=relatively], Match[rule=length, detail=23 words]] in [the, mystical, nativity, a, relatively, small, and, very, personal, painting, perhaps, for, his, own, use, appears, to, be, dated, to, the, end, of]
 ```
 
-As pipelines may use resources (notably a `ServiceExecutor` for the —optional— async sink execution), it is best to close it down when you are done using it (or consider using a `try-with` pattern):
+As pipelines may use resources (notably an executor for the —optional— async sink execution), it is best to close it down when you are done using it (or consider using a `try-with` pattern):
 
 ```java
 pipeline.close();

@@ -39,11 +39,38 @@ public class PipelineSinkIllegalAnnotationTest
     }
 
     @Test
-    public void testPipeline__illegalArgument_each_shouldNotCompile()
+    public void testPipeline__multipleEach_shouldNotCompile()
     {
         Assertions.assertThrows(IllegalStateException.class, () -> createNonCompilingPipeline(
             "test-non-compiling",
-            new IllegalSinkIllegalArgumentEach()
+            new IllegalSinkMultipleEach()
+        ));
+    }
+
+    @Test
+    public void testPipeline__illegalEach_nonResult_shouldNotCompile()
+    {
+        Assertions.assertThrows(IllegalStateException.class, () -> createNonCompilingPipeline(
+            "test-non-compiling",
+            new IllegalSinkEachNonResult()
+        ));
+    }
+
+    @Test
+    public void testPipeline__illegalEach_bothScopes_shouldNotCompile()
+    {
+        Assertions.assertThrows(IllegalStateException.class, () -> createNonCompilingPipeline(
+            "test-non-compiling",
+            new IllegalSinkEachBothScopes()
+        ));
+    }
+
+    @Test
+    public void testPipeline__illegalEach_required_shouldNotCompile()
+    {
+        Assertions.assertThrows(IllegalStateException.class, () -> createNonCompilingPipeline(
+            "test-non-compiling",
+            new IllegalSinkEachRequired()
         ));
     }
 

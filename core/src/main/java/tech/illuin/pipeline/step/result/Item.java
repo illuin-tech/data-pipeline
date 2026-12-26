@@ -3,7 +3,7 @@ package tech.illuin.pipeline.step.result;
 import tech.illuin.pipeline.input.indexer.Indexable;
 
 /**
- * A result over which a step is executed, see {@link tech.illuin.pipeline.annotation.Each}.
+ * A result over which a step or a sink is executed, see {@link tech.illuin.pipeline.annotation.Each}.
  * All the versions of a result are the same item.
  *
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
@@ -30,7 +30,7 @@ public final class Item implements Indexable
     }
 
     /**
-     * @return what the components of a step get to know the item by: the result if it is {@link Indexable}, its descriptor otherwise
+     * @return what a step, its modifiers and a sink get to know the item by: the result if it is {@link Indexable}, its descriptor otherwise
      */
     public Indexable subject()
     {

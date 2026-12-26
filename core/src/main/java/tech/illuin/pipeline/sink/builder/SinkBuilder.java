@@ -1,5 +1,6 @@
 package tech.illuin.pipeline.sink.builder;
 
+import tech.illuin.pipeline.annotation.Each;
 import tech.illuin.pipeline.builder.ComponentBuilder;
 import tech.illuin.pipeline.builder.runner_compiler.CompiledMethod;
 import tech.illuin.pipeline.sink.Sink;
@@ -7,8 +8,10 @@ import tech.illuin.pipeline.sink.annotation.SinkConfig;
 import tech.illuin.pipeline.sink.execution.error.SinkErrorHandler;
 import tech.illuin.pipeline.sink.execution.wrapper.SinkWrapper;
 import tech.illuin.pipeline.sink.runner.SinkRunner;
+import tech.illuin.pipeline.step.result.ItemSelector;
 
 import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Parameter;
 import java.util.Optional;
 
 /**
@@ -18,6 +21,9 @@ public class SinkBuilder extends ComponentBuilder<Object, SinkDescriptor, SinkCo
 {
     private String id;
     private Sink sink;
+    private ItemSelector each;
+    private Boolean parallel;
+    private Integer maxParallelism;
     private SinkWrapper executionWrapper;
     private SinkErrorHandler errorHandler;
     private Boolean async;
@@ -48,6 +54,10 @@ public class SinkBuilder extends ComponentBuilder<Object, SinkDescriptor, SinkCo
     {
         if (this.id == null)
             this.id = this.sink.defaultId();
+        if (this.parallel == null)
+            this.parallel = false;
+        if (this.maxParallelism == null)
+            this.maxParallelism = Integer.MAX_VALUE;
         if (this.async == null)
             this.async = false;
         if (this.executionWrapper == null)
@@ -92,6 +102,24 @@ public class SinkBuilder extends ComponentBuilder<Object, SinkDescriptor, SinkCo
         return this;
     }
 
+    /**
+     * Takes precedence over {@link Each#parallel()}.
+     */
+    public SinkBuilder setParallel(boolean parallel)
+    {
+        this.parallel = parallel;
+        return this;
+    }
+
+    /**
+     * Takes precedence over {@link Each#maxParallelism()}.
+     */
+    public SinkBuilder setMaxParallelism(int maxParallelism)
+    {
+        this.maxParallelism = maxParallelism;
+        return this;
+    }
+
     @Override
     protected SinkDescriptor build()
     {
@@ -104,6 +132,7 @@ public class SinkBuilder extends ComponentBuilder<Object, SinkDescriptor, SinkCo
             CompiledMethod<SinkConfig, Object> compiled = this.compiler.compile(sinkRunner.target());
             sinkRunner.build(compiled);
             config = Optional.of(compiled.config());
+            findItem(compiled.method()).ifPresent(this::fillFromItem);
         }
         else
             config = this.checkAnnotation(this.sink);
@@ -116,15 +145,32 @@ public class SinkBuilder extends ComponentBuilder<Object, SinkDescriptor, SinkCo
         return new SinkDescriptor(
             this.id,
             this.sink,
+            this.each,
+            this.parallel,
+            this.maxParallelism,
             this.async,
             this.executionWrapper,
             this.errorHandler
         );
     }
 
+    private void fillFromItem(Parameter item)
+    {
+        Each annotation = item.getAnnotation(Each.class);
+        this.each = resolveSelector(item);
+        if (this.parallel == null)
+            this.parallel = annotation.parallel();
+        if (this.maxParallelism == null)
+            this.maxParallelism = annotation.maxParallelism();
+    }
+
     private void validate()
     {
         if (this.id == null)
             throw new IllegalStateException("A sink cannot have a null id, make sure the defaultId() return value is not null");
+        if (this.parallel && this.each == null)
+            throw new IllegalStateException("A parallel sink runs over several results at the same time, it is expected to have an @Each argument");
+        if (this.maxParallelism < 1)
+            throw new IllegalStateException("The maximum parallelism of a sink is expected to be 1 or more");
     }
 }

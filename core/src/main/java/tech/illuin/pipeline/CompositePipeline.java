@@ -10,6 +10,7 @@ import tech.illuin.pipeline.execution.error.PipelineErrorHandler;
 import tech.illuin.pipeline.execution.phase.IO;
 import tech.illuin.pipeline.execution.phase.PipelinePhase;
 import tech.illuin.pipeline.execution.phase.PipelineStrategy;
+import tech.illuin.pipeline.execution.phase.impl.PipelineExecutor;
 import tech.illuin.pipeline.execution.phase.impl.SinkPhase;
 import tech.illuin.pipeline.execution.phase.impl.StepPhase;
 import tech.illuin.pipeline.input.author_resolver.AuthorResolver;
@@ -29,7 +30,7 @@ import tech.illuin.pipeline.sink.builder.SinkDescriptor;
 import tech.illuin.pipeline.step.builder.StepDescriptor;
 
 import java.util.List;
-import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -42,7 +43,7 @@ import java.util.stream.Stream;
  *     <li>0 to 1 {@link tech.illuin.pipeline.execution.error.PipelineErrorHandler} responsible for handling and possibly recovering from exceptions occurring during the pipeline's execution</li>
  *     <li>0 to n {@link tech.illuin.pipeline.close.OnCloseHandler} responsible for cleaning up when tearing down the pipeline</li>
  * </ul>
- * <p>The pipeline references an {@link java.util.concurrent.ExecutorService} which the pipeline will attempt to close when its own close() method is called.</p>
+ * <p>The pipeline references an {@link java.util.concurrent.Executor} on which its asynchronous sinks run, along with the steps that run over several results at the same time. It is closed along with the pipeline unless it is shared with others.</p>
  * <p>It will additionally handle a variety of {@link io.micrometer.core.instrument.MeterRegistry} counters reflecting the activity of its components.</p>
  *
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
@@ -53,6 +54,7 @@ public final class CompositePipeline<I> implements Pipeline<I>
     private final UIDGenerator uidGenerator;
     private final AuthorResolver<I> authorResolver;
     private final List<PipelinePhase<I>> phases;
+    private final PipelineExecutor executor;
     private final PipelineErrorHandler errorHandler;
     private final List<OnCloseHandler> onCloseHandlers;
     private final ObservabilityManager observabilityManager;
@@ -71,7 +73,8 @@ public final class CompositePipeline<I> implements Pipeline<I>
         OutputFactory<I> outputFactory,
         List<StepDescriptor<I>> steps,
         List<SinkDescriptor> sinks,
-        Supplier<ExecutorService> sinkExecutorProvider,
+        Supplier<Executor> executorProvider,
+        int maxParallelism,
         PipelineErrorHandler errorHandler,
         int closeTimeout,
         List<OnCloseHandler> onCloseHandlers,
@@ -87,7 +90,7 @@ public final class CompositePipeline<I> implements Pipeline<I>
         this.observabilityManager = observabilityManager;
         this.tagResolver = tagResolver;
         this.outputFactory = outputFactory;
-        this.descriptorObserver = new DescriptorObserver();
+        this.descriptorObserver = new DescriptorObserver(maxParallelism);
         this.observers = Stream.concat(
             Stream.of(this.descriptorObserver),
             observers.stream()
@@ -95,9 +98,12 @@ public final class CompositePipeline<I> implements Pipeline<I>
         this.observers.forEach(s -> s.init(
             id, steps, sinks, errorHandler, onCloseHandlers, observabilityManager.meterRegistry()
         ));
+        boolean isParallel = steps.stream().anyMatch(StepDescriptor::isParallel) || sinks.stream().anyMatch(SinkDescriptor::isParallel);
+        boolean needsExecutor = sinks.stream().anyMatch(SinkDescriptor::isAsync) || maxParallelism > 1 && isParallel;
+        this.executor = new PipelineExecutor(id, needsExecutor ? executorProvider.get() : Runnable::run, maxParallelism, observabilityManager.tracer());
         this.phases = List.of(
-            new StepPhase<>(steps, uidGenerator, observabilityManager),
-            new SinkPhase<>(id, sinks, sinkExecutorProvider, closeTimeout, uidGenerator, observabilityManager)
+            new StepPhase<>(steps, this.executor, uidGenerator, observabilityManager),
+            new SinkPhase<>(id, sinks, this.executor, closeTimeout, uidGenerator, observabilityManager)
         );
     }
 
@@ -174,8 +180,14 @@ public final class CompositePipeline<I> implements Pipeline<I>
             handler.execute();
 
         logger.trace("{} closing, closing {} phases", this.id(), this.phases.size());
-        for (PipelinePhase<I> phase : this.phases)
-            phase.close();
+        try {
+            for (PipelinePhase<I> phase : this.phases)
+                phase.close();
+        }
+        finally {
+            /* The sinks that phases wait for may still ask for threads, and those have to end even if waiting is interrupted */
+            this.executor.close();
+        }
 
         logger.trace("{} closing, closing {} observers", this.id(), this.observers.size());
         for (Observer observer : this.observers)

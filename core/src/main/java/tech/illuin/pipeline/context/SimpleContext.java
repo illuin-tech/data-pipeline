@@ -2,10 +2,10 @@ package tech.illuin.pipeline.context;
 
 import tech.illuin.pipeline.output.Output;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * @author Pierre Lecerf (pierre.lecerf@illuin.tech)
@@ -13,7 +13,8 @@ import java.util.Set;
 public class SimpleContext implements Context
 {
     private final Output parent;
-    private final Map<String, Object> metadata;
+    /* Several components can write to it at the same time, and null is a valid value */
+    private final Map<String, Optional<Object>> metadata;
 
     public SimpleContext()
     {
@@ -23,7 +24,7 @@ public class SimpleContext implements Context
     public SimpleContext(Output parent)
     {
         this.parent = parent;
-        this.metadata = new HashMap<>();
+        this.metadata = new ConcurrentHashMap<>();
     }
 
     @Override
@@ -35,7 +36,7 @@ public class SimpleContext implements Context
     @Override
     public Context set(String key, Object value)
     {
-        this.metadata.put(key, value);
+        this.metadata.put(key, Optional.ofNullable(value));
         return this;
     }
 
@@ -62,8 +63,7 @@ public class SimpleContext implements Context
     @Override
     public Optional<Object> get(String key)
     {
-        Object result = this.metadata.get(key);
-        return Optional.ofNullable(result);
+        return this.metadata.getOrDefault(key, Optional.empty());
     }
 
     @Override

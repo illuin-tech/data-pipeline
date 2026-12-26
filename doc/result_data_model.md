@@ -23,7 +23,7 @@ public class StepC
 }
 ```
 
-Or in a `Sink`, you would have access to all produced results ([assuming all steps were executed and no result was discarded](/doc/steps.md#result-evaluators)):
+Or in a `Sink`, you would have access to all produced results ([assuming all steps were executed and no result was skipped](/doc/steps.md#result-evaluators)):
 
 ```java
 public class MySink

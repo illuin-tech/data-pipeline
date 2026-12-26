@@ -56,11 +56,17 @@ public class DescriptorObserver implements Observer
         SINK_KEYS
     ).flatMap(Collection::stream).map(MeterRegistryKey::id).collect(Collectors.toUnmodifiableSet());
 
+    private final int maxParallelism;
     private String id;
     private MeterRegistry meterRegistry;
     private List<StepTemplate> stepTemplates;
     private List<SinkTemplate> sinkTemplates;
     private boolean initialized = false;
+
+    public DescriptorObserver(int maxParallelism)
+    {
+        this.maxParallelism = maxParallelism;
+    }
 
     @Override
     public <I> void init(
@@ -78,6 +84,7 @@ public class DescriptorObserver implements Observer
                 sd.id(),
                 compileDescription(sd.step()),
                 sd.each().map(DescriptorObserver::describeEach).orElse(null),
+                sd.isParallel() && this.allowsOverlaps(sd.maxParallelism()),
                 sd.isPinned(),
                 compileDescription(sd.executionWrapper()),
                 compileDescription(sd.activationPredicate()),
@@ -90,6 +97,8 @@ public class DescriptorObserver implements Observer
             .map(sd -> new SinkTemplate(
                 sd.id(),
                 compileDescription(sd.sink()),
+                sd.each().map(DescriptorObserver::describeEach).orElse(null),
+                sd.isParallel() && this.allowsOverlaps(sd.maxParallelism()),
                 sd.isAsync(),
                 compileDescription(sd.executionWrapper()),
                 compileDescription(sd.errorHandler())
@@ -97,6 +106,12 @@ public class DescriptorObserver implements Observer
             .toList();
 
         this.initialized = true;
+    }
+
+    /* With a limit of 1 on either side, results still come one after the other */
+    private boolean allowsOverlaps(int maxParallelism)
+    {
+        return Math.min(this.maxParallelism, maxParallelism) > 1;
     }
 
     private static Object compileDescription(Object property)
@@ -209,6 +224,7 @@ public class DescriptorObserver implements Observer
                 st.id(),
                 st.stepDesc(),
                 st.each(),
+                st.isParallel(),
                 st.isPinned(),
                 st.executionWrapperDesc(),
                 st.activationPredicateDesc(),
@@ -222,6 +238,8 @@ public class DescriptorObserver implements Observer
             .map(st -> new SinkDescription(
                 st.id(),
                 st.sinkDesc(),
+                st.each(),
+                st.isParallel(),
                 st.isAsync(),
                 st.executionWrapperDesc(),
                 st.errorHandlerDesc(),
@@ -244,6 +262,7 @@ public class DescriptorObserver implements Observer
         String id,
         Object stepDesc,
         String each,
+        boolean isParallel,
         boolean isPinned,
         Object executionWrapperDesc,
         Object activationPredicateDesc,
@@ -254,6 +273,8 @@ public class DescriptorObserver implements Observer
     private record SinkTemplate(
         String id,
         Object sinkDesc,
+        String each,
+        boolean isParallel,
         boolean isAsync,
         Object executionWrapperDesc,
         Object errorHandlerDesc

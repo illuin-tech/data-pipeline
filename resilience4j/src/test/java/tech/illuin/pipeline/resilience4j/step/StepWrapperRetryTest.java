@@ -17,6 +17,10 @@ import tech.illuin.pipeline.step.result.Result;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -85,6 +89,21 @@ public class StepWrapperRetryTest
         );
     }
 
+    @Test
+    public void testPipeline_shouldRetryEachItem_ofParallelStep()
+    {
+        OverlappingStep step = new OverlappingStep(new CyclicBarrier(3), new ConcurrentHashMap<>());
+        Pipeline<Object> pipeline = Assertions.assertDoesNotThrow(() -> StepWrapperRetryTest.createParallelRetryPipeline(step));
+        Output output = Assertions.assertDoesNotThrow(() -> pipeline.run());
+        Assertions.assertDoesNotThrow(pipeline::close);
+
+        Assertions.assertEquals(Map.of("a", 3, "b", 3, "c", 3), step.attempts());
+        Assertions.assertEquals(
+            List.of("a", "b", "c"),
+            output.results().stream(TestResult.class).filter(r -> r.name().equals("called")).map(TestResult::status).toList()
+        );
+    }
+
     public static Pipeline<Void> createErrorRetryPipeline(Supplier<Exception> errorSupplier, Predicate<Throwable> retryPredicate)
     {
         var counter = new AtomicInteger(0);
@@ -122,6 +141,38 @@ public class StepWrapperRetryTest
             )
             .build()
         ;
+    }
+
+    public static Pipeline<Object> createParallelRetryPipeline(OverlappingStep step)
+    {
+        return Pipeline.of("test-parallel-retry")
+            .registerStep((input, results, context) -> MultiResult.of(new TestResult("item", "a"), new TestResult("item", "b"), new TestResult("item", "c")))
+            .registerStep(builder -> builder
+                .step(step)
+                .withWrapper(new RetryWrapper<>(RetryConfig.custom()
+                    .maxAttempts(3)
+                    .waitDuration(Duration.ofMillis(1))
+                    .build()
+                ))
+            )
+            .setMaxParallelism(3)
+            .build()
+        ;
+    }
+
+    public record OverlappingStep(
+        CyclicBarrier barrier,
+        Map<String, Integer> attempts
+    ) {
+        /* All items are attempted at the same time, the first two attempts fail */
+        @StepConfig(id = "overlapping")
+        public Result call(@Each(parallel = true) TestResult item) throws Exception
+        {
+            this.barrier.await(5, TimeUnit.SECONDS);
+            if (this.attempts.merge(item.status(), 1, Integer::sum) < 3)
+                throw new IllegalStateException("Some error");
+            return new TestResult("called", item.status());
+        }
     }
 
     public record UnstableStep(

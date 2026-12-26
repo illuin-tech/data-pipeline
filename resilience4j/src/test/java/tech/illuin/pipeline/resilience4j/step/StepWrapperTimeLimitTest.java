@@ -14,6 +14,9 @@ import tech.illuin.pipeline.step.builder.StepBuilder;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import static tech.illuin.pipeline.generic.Tests.getResultTypes;
@@ -50,6 +53,58 @@ public class StepWrapperTimeLimitTest
         Assertions.assertTrue(output.results().current("1").isPresent());
         Assertions.assertTrue(output.results().current("timed-out").isPresent());
         Assertions.assertTrue(output.results().current("3").isPresent());
+    }
+
+    @Test
+    public void testPipeline_shouldInterruptStep_pastTimeLimit()
+    {
+        CountDownLatch interrupted = new CountDownLatch(1);
+        Pipeline<?> pipeline = Assertions.assertDoesNotThrow(() -> createTimeoutPipeline(builder -> builder
+            .step((object, input, results, context) -> {
+                try {
+                    Thread.sleep(20_000);
+                }
+                catch (InterruptedException e) {
+                    interrupted.countDown();
+                }
+                return new TestResult("2", "ok");
+            })
+            .withWrapper(new TimeLimiterWrapper<>(TimeLimiterConfig.custom().timeoutDuration(Duration.ofMillis(100)).build()))
+        ));
+
+        Assertions.assertThrows(PipelineException.class, pipeline::run);
+        Assertions.assertDoesNotThrow(pipeline::close);
+
+        Assertions.assertTrue(Assertions.assertDoesNotThrow(() -> interrupted.await(5, TimeUnit.SECONDS)));
+    }
+
+    @Test
+    public void testPipeline_shouldNotCountWaitForThread()
+    {
+        /* The common pool belongs to the whole application, which may keep all of it busy */
+        CountDownLatch busy = new CountDownLatch(ForkJoinPool.getCommonPoolParallelism());
+        CountDownLatch over = new CountDownLatch(1);
+        for (long i = busy.getCount(); i > 0; i--)
+            ForkJoinPool.commonPool().submit(() -> {
+                busy.countDown();
+                over.await();
+                return null;
+            });
+
+        Pipeline<?> pipeline = Assertions.assertDoesNotThrow(() -> createTimeoutPipeline(builder -> builder
+            .step(new TestStep<>("2", "ok"))
+            .withWrapper(new TimeLimiterWrapper<>(TimeLimiterConfig.custom().timeoutDuration(Duration.ofSeconds(2)).build()))
+        ));
+        try {
+            Assertions.assertTrue(Assertions.assertDoesNotThrow(() -> busy.await(5, TimeUnit.SECONDS)));
+            Output output = Assertions.assertDoesNotThrow(() -> pipeline.run());
+
+            Assertions.assertIterableEquals(List.of("1", "2", "3"), getResultTypes(output));
+        }
+        finally {
+            over.countDown();
+        }
+        Assertions.assertDoesNotThrow(pipeline::close);
     }
 
     public static Pipeline<?> createTimeoutPipeline(StepAssembler<Object> timeLimitedAssembler)

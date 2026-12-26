@@ -34,6 +34,7 @@ import tech.illuin.pipeline.step.variant.PipelineStep;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Supplier;
@@ -49,7 +50,8 @@ public final class SimplePipelineBuilder<I>
     private UIDGenerator uidGenerator;
     private final List<StepAssembler<I>> steps;
     private final List<SinkAssembler> sinks;
-    private Supplier<ExecutorService> sinkExecutorProvider;
+    private Supplier<Executor> executorProvider;
+    private int maxParallelism;
     private int closeTimeout;
     private final List<OnCloseHandler> onCloseHandlers;
     private ResultEvaluator defaultEvaluator;
@@ -65,7 +67,8 @@ public final class SimplePipelineBuilder<I>
         this.authorResolver = AuthorResolver::anonymous;
         this.outputFactory = new DefaultOutputFactory<>();
         this.uidGenerator = KSUIDGenerator.INSTANCE;
-        this.sinkExecutorProvider = () -> Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
+        this.executorProvider = Executors::newVirtualThreadPerTaskExecutor;
+        this.maxParallelism = 1;
         this.steps = new ArrayList<>();
         this.sinks = new ArrayList<>();
         this.errorHandler = PipelineErrorHandler::wrapChecked;
@@ -79,14 +82,22 @@ public final class SimplePipelineBuilder<I>
 
     public Pipeline<I> build()
     {
+        if (this.maxParallelism() < 1)
+            throw new IllegalStateException("The maximum parallelism of a pipeline is expected to be 1 or more, with 1 its steps and sinks run over one result after the other");
+
+        List<StepDescriptor<I>> steps = this.buildSteps();
+        List<SinkDescriptor> sinks = this.buildSinks();
+        ItemSources.check(steps, sinks);
+
         return new CompositePipeline<>(
             this.id(),
             this.uidGenerator(),
             this.authorResolver(),
             this.outputFactory(),
-            this.buildSteps(),
-            this.buildSinks(),
-            this.sinkExecutorProvider(),
+            steps,
+            sinks,
+            this.executorProvider(),
+            this.maxParallelism(),
             this.errorHandler(),
             this.closeTimeout(),
             this.onCloseHandlers(),
@@ -247,20 +258,46 @@ public final class SimplePipelineBuilder<I>
         sinkBuilder.withErrorHandler(this.defaultSinkErrorHandler());
     }
 
-    public Supplier<ExecutorService> sinkExecutorProvider()
+    public Supplier<Executor> executorProvider()
     {
-        return this.sinkExecutorProvider;
+        return this.executorProvider;
     }
 
-    public SimplePipelineBuilder<I> setSinkExecutorProvider(Supplier<ExecutorService> sinkExecutorProvider)
+    /**
+     * Sets the executor for asynchronous sinks, and for the steps and sinks that run over several results at the same time. It has virtual threads by default.
+     * It belongs to the pipeline, which asks for it only if it needs one, and closes it along with itself.
+     *
+     * @see #setExecutor(Executor)
+     */
+    public SimplePipelineBuilder<I> setExecutorProvider(Supplier<? extends ExecutorService> executorProvider)
     {
-        this.sinkExecutorProvider = sinkExecutorProvider;
+        this.executorProvider = executorProvider::get;
         return this;
     }
 
-    public SimplePipelineBuilder<I> setSinkExecutor(ExecutorService sinkExecutor)
+    /**
+     * Does the same as {@link #setExecutorProvider(Supplier)} with an executor that others may use as well: the pipeline doesn't close it.
+     */
+    public SimplePipelineBuilder<I> setExecutor(Executor executor)
     {
-        this.sinkExecutorProvider = () -> sinkExecutor;
+        /* Without the methods that would close it */
+        Executor shared = executor::execute;
+        this.executorProvider = () -> shared;
+        return this;
+    }
+
+    public int maxParallelism()
+    {
+        return this.maxParallelism;
+    }
+
+    /**
+     * Sets how many results a step or a sink can run over at the same time, within a run of the pipeline. With 1, the default, it runs over one after the other.
+     * It only applies to those that are {@link tech.illuin.pipeline.annotation.Each#parallel()}, which can set a lower limit of their own.
+     */
+    public SimplePipelineBuilder<I> setMaxParallelism(int maxParallelism)
+    {
+        this.maxParallelism = maxParallelism;
         return this;
     }
 

@@ -117,10 +117,15 @@ function renderPipelineGraph(containerId, data, onNodeSelect) {
             }
         });
 
-    node.append('rect')
-        .attr('x', d => -d.width / 2).attr('y', -20)
+    const appendBox = (selection, offset) => selection.append('rect')
+        .attr('x', d => offset - d.width / 2).attr('y', -20 - offset)
         .attr('width', d => d.width).attr('height', 40)
         .attr('rx', 2).attr('ry', 2);
+
+    /* What runs in parallel looks like a stack, with the boxes behind drawn first */
+    const parallel = node.filter(d => d.data.isParallel);
+    [10, 5].forEach(offset => appendBox(parallel, offset));
+    appendBox(node, 0);
 
     const getIconPath = (d) => {
         const left = -d.width / 2;
@@ -299,7 +304,7 @@ function pipelineDetails(pipelineId) {
                 if (val) modifiers.push({ label: label, value: typeof val === 'string' ? val : (val.type || JSON.stringify(val)) });
             };
             
-            addMod('Each', data.each);
+            addMod(data.isParallel ? 'Parallel each' : 'Each', data.each);
             addMod('Wrapper', data.executionWrapper);
             addMod('Error Handler', data.errorHandler);
             addMod('Condition', data.condition);

@@ -9,6 +9,7 @@ public record StepDescription(
     String id,
     Object step,
     String each,
+    boolean isParallel,
     boolean pinned,
     Object executionWrapper,
     Object condition,

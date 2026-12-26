@@ -3,7 +3,7 @@ package tech.illuin.pipeline.step.result;
 import java.util.stream.Stream;
 
 /**
- * The results a step runs over, see {@link tech.illuin.pipeline.annotation.Each}.
+ * The results a step or a sink runs over, see {@link tech.illuin.pipeline.annotation.Each}.
  *
  * @param name the name they go by, blank for any
  * @param latest whether what previous runs left is part of it

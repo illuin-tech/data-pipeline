@@ -99,6 +99,8 @@ Pipeline<String> pipeline = Pipeline.<String>of("string-processor")
 Asynchronous sinks run on the [executor of the pipeline](/doc/pipelines.md#executor), where each of them has a virtual thread by default.
 This also means that nothing limits how many of them run at the same time: if what is at the other end can only take so much, you can have the pipeline use a pool of threads instead.
 
+💡 This is about sinks that run alongside one another. For a single sink that works on several results at once, see ["Several results at the same time"](#several-results-at-the-same-time).
+
 ## Function Modifiers
 
 The `SinkAssembler` accepts a variety of [function modifiers](/doc/modifiers_and_hooks.md) which will alter how the `Sink` is executed.
@@ -281,6 +283,29 @@ public void doStuff(@Latest(name = "my_name") Optional<SomeResult> result) { /**
 public void doStuff(@Latest(name = "my_name") Stream<SomeResult> results) { /**/ }
 ```
 
+### `@Each`
+
+When an argument is annotated with `@Each`, the pipeline will run the sink once for each result of that type, 💡 more information in the ["Running over Results" section](#running-over-results).
+
+If the annotation is put on a non-Result argument type, the pipeline will throw an `IllegalStateException` at build time.
+
+```java
+@SinkConfig
+public void doStuff(@Each SomeResult result) { /**/ }
+
+/* By default the sink runs over each "current result", it can also be each "latest result" */
+@SinkConfig
+public void doStuff(@Each @Latest SomeResult result) { /**/ }
+
+/* Either scope can come with a name */
+@SinkConfig
+public void doStuff(@Each @Current(name = "my_name") SomeResult result) { /**/ }
+
+/* The sink can run over several results at the same time, if the pipeline allows it */
+@SinkConfig
+public void doStuff(@Each(parallel = true) SomeResult result) { /**/ }
+```
+
 ### `Results`
 
 The `Results` argument gives you access to the whole `ResultContainer`, 💡 more information on its feature set in the ["Result Data Model" section](/doc/result_data_model.md#result-container).
@@ -394,3 +419,66 @@ This can be useful if you want to harmonize the generation of UIDs between `data
 
 Typically, if data-lineage is a concern, you might want to persist the [`PipelineTag`](#pipelinetag) or [`ComponentTag`](#componenttag) in some data store.
 It may then be relevant to use the same UID generation strategy for other data models, as these UIDs can have properties such as being [time-stamped](https://github.com/twitter-archive/snowflake/tree/snowflake-2010) or [lexicographically sortable](https://github.com/ulid/spec).
+
+## Running over Results
+
+A sink often does the same thing for several results, such as sending a notification about each document that was found.
+We can use the `@Each` annotation for it to run once per document, [like a step would](/doc/steps.md#running-over-results):
+
+```java
+public class Notifier
+{
+    /* This is the translation of that document, not the one of another */
+    @SinkConfig(id = "notifier")
+    public void send(@Each Document document, @Current Translation translation) { /**/ }
+}
+```
+
+Each document has a run of its own: if we put a [retry](/doc/integrations.md#retry) on the `Notifier` and a notification can't be sent, it is the only one to be attempted again.
+With a `@Current Stream<Document>` argument, the sink would start over from the first document, and send some of the notifications twice.
+That argument remains the one to go for if your sink needs all documents at once, for instance to write them as a single batch.
+
+What a sink [runs over](/doc/steps.md#what-a-step-runs-over) and what its other arguments [have access to](/doc/steps.md#what-a-step-has-access-to) are the same as for a step, except for a few things:
+* the documents that a step has [discarded](/doc/steps.md#result-evaluators) are part of it, as they are for any sink
+* the step that returns the documents doesn't have to be registered before the sink, as all steps come first
+* an [`Output`](#output) argument is about the whole run, so it has all documents
+
+### When a run fails
+
+The sink stops there and the pipeline fails, unless its [error handler](#error-handlers) takes care of it, in which case the sink goes on with the next document.
+The failures of an [asynchronous sink](#parallel-asynchronous-sinks) never reach the pipeline, so it goes through all documents either way.
+
+> 💡 An error handler isn't told which document it is about.
+> If it needs to know, have the exception say so.
+
+### Several results at the same time
+
+The runs of a sink can overlap, if it is marked as parallel and if [the pipeline allows it](/doc/steps.md#several-results-at-the-same-time):
+
+```java
+public class Notifier
+{
+    @SinkConfig(id = "notifier")
+    public void send(@Each(parallel = true) Document document) { /**/ }
+}
+```
+
+```java
+Pipeline<Query> pipeline = Pipeline.<Query>of("library")
+    .registerStep(new Librarian())
+    .registerSink(new Notifier())
+    .setMaxParallelism(8)
+    .build()
+;
+```
+
+Here, up to 8 notifications are sent at the same time.
+The settings are the ones of a step: a sink can have a lower limit with `maxParallelism`, and both are available on the `SinkAssembler`, which has precedence over the annotation.
+So are the things to check beforehand: the sink and its [modifiers](#function-modifiers) have to be thread-safe, and can't rely on something that is bound to the calling thread, such as a transaction.
+
+This is a separate matter from being [asynchronous](#parallel-asynchronous-sinks), which is about whether the pipeline waits for the sink:
+* a parallel sink sends several notifications at the same time, and the pipeline returns once they are all sent
+* an asynchronous sink sends them one after the other, and the pipeline returns without waiting for them
+* a sink can be both, and send several notifications at the same time in the background
+
+> 🚨 If a run fails, the ones that had already started over the next documents are waited for, and there is no taking back what they have sent.

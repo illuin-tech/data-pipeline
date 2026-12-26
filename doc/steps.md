@@ -189,7 +189,7 @@ At the time of this writing a `StepStrategy` can be one of the following ; with 
 | `ABORT`                     | yes             | -             | no                  | no               | yes       |
 | `EXIT` (or exception throw) | yes             | -             | no                  | no               | no        |
 
-For a step with an [`@Each` argument](#each), the item is the result it is running over: if it isn't retained, later steps leave it out.
+For a step with an [`@Each` argument](#each), the item is the result it is running over: if it isn't retained, later steps leave it out, while sinks still have it.
 For any other step the item is the run as a whole, so `DISCARD_AND_CONTINUE` leaves nothing for the remaining steps and amounts to a `STOP`.
 
 For instance, if we want a `ResultEvaluator` that will stop the pipeline as soon as a specific `Result` is found:
@@ -536,6 +536,8 @@ public class Reviewer
 ```
 
 Each document has a run of its own: if we put a [retry](/doc/integrations.md#retry) on the `Translator` and a translation fails, it is the only one to be attempted again.
+
+💡 Sinks can [do the same](/doc/sinks.md#running-over-results).
 
 ### What a step runs over
 

@@ -9,6 +9,7 @@ import tech.illuin.pipeline.admin.service.provider.PipelineProvider;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 
@@ -104,6 +105,10 @@ public class PipelineAdminTest
             HttpURLConnection pipeConn = (HttpURLConnection) pipeUrl.openConnection();
             pipeConn.setRequestMethod("GET");
             Assertions.assertEquals(200, pipeConn.getResponseCode());
+
+            // The page reads the tags of a meter out of its id
+            String body = new String(pipeConn.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            Assertions.assertTrue(body.contains("tag(bu=finance),tag("), body);
         }
     }
 

@@ -17,7 +17,7 @@
 
     <properties>
         <jackson.version>3.1.10</jackson.version>
-        <pebble.version>4.2.1</pebble.version>
+        <pebble.version>4.2.2</pebble.version>
         <caffeine.version>3.3.1</caffeine.version>
     </properties>
 

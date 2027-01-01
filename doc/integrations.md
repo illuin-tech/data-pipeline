@@ -150,6 +150,27 @@ Here is an example of one such dashboard in action:
 </dependency>
 ```
 
+### Bulkhead
+
+The [semaphore bulkhead](https://resilience4j.readme.io/docs/bulkhead) limits how many calls can run at once, on the caller's thread.
+Here a fifth concurrent call fails immediately with `BulkheadFullException`. A permit becomes available again when a call returns or throws.
+
+```java
+var config = BulkheadConfig.custom()
+    .maxConcurrentCalls(4)
+    .maxWaitDuration(Duration.ZERO)
+    .build()
+;
+
+var pipeline = Pipeline.of("my-pipeline")
+    .registerStep(builder -> builder
+        .step(new MyStep())
+        .withWrapper(new BulkheadWrapper<>(config))
+    )
+    .build()
+;
+```
+
 ### CircuitBreaker
 
 The CircuitBreaker wrapper can be applied on `Step` or `Sink` functions, and enables circuit-breaking capabilities for the component.
@@ -176,6 +197,33 @@ var pipeline = Pipeline.of("my-pipeline")
     //.build()
 ;
 ```
+
+### RateLimiter
+
+The [rate limiter](https://resilience4j.readme.io/docs/ratelimiter) limits the number of calls per refresh period, not the number running at once.
+Here the sink can run ten times per second. Further calls fail with `RequestNotPermitted` rather than waiting for the next period.
+
+```java
+var config = RateLimiterConfig.custom()
+    .limitForPeriod(10)
+    .limitRefreshPeriod(Duration.ofSeconds(1))
+    .timeoutDuration(Duration.ZERO)
+    .build()
+;
+
+var pipeline = Pipeline.of("my-pipeline")
+    .registerStep(new MyStep())
+    .registerSink(builder -> builder
+        .sink(new MySink())
+        .withWrapper(new RateLimiterWrapper<>(config))
+    )
+    .build()
+;
+```
+
+Both `BulkheadWrapper` and `RateLimiterWrapper` work on steps and sinks. Reuse a wrapper to share a limit across components and pipeline runs,
+or construct separate wrappers from the same configuration for independent limits. You can also pass an existing `Bulkhead` or `RateLimiter` from a registry.
+Rejections go through the component's usual [error handler](/doc/modifiers_and_hooks.md#error-handlers).
 
 ### Retry
 

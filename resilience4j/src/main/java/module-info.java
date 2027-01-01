@@ -1,10 +1,12 @@
 /**
- * Retry, time-limiter and circuit-breaker wrappers for {@code Step} and {@code Sink} components, backed by resilience4j.
+ * Retry, time-limiter, circuit-breaker, bulkhead and rate-limiter wrappers for {@code Step} and {@code Sink} components, backed by resilience4j.
  */
 @SuppressWarnings("requires-transitive-automatic")
 module tech.illuin.pipeline.resilience4j
 {
+    requires transitive io.github.resilience4j.bulkhead;
     requires transitive io.github.resilience4j.circuitbreaker;
+    requires transitive io.github.resilience4j.ratelimiter;
     requires transitive io.github.resilience4j.retry;
     requires transitive io.github.resilience4j.timelimiter;
     requires transitive tech.illuin.pipeline;
